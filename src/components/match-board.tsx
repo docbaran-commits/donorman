@@ -142,13 +142,13 @@ export function MatchBoard() {
     <div className="min-h-dvh w-full">
       <div className="phone-shell flex flex-col overflow-hidden bg-[#f3efe6] min-[500px]:border-r min-[500px]:border-stone-300/70 min-[500px]:bg-[#f3efe6]/80 min-[500px]:shadow-[8px_0_28px_rgba(28,25,23,0.06)] landscape:border-0 landscape:bg-[#f3efe6] landscape:shadow-none">
 
-        {/* ── HEADER (navy, shared by both tabs) ─────────────────────────── */}
-        <header className="phone-header shrink-0 border-b border-[#011752]/30 pt-[max(0.25rem,env(safe-area-inset-top))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+        {/* ── HEADER (beige, shared by both tabs) ────────────────────────── */}
+        <header className="phone-header shrink-0 border-b border-stone-200 pt-[max(0.25rem,env(safe-area-inset-top))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
 
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pt-2.5 pb-1 landscape:px-4 landscape:pt-1.5 landscape:pb-0.5">
             {/* Left: title or back button */}
             {tab === "calculator" ? (
-              <h1 className="font-heading justify-self-start text-[1.4rem] leading-none text-white landscape:text-[1.25rem]">
+              <h1 className="font-heading justify-self-start text-[1.4rem] leading-none text-stone-900 landscape:text-[1.25rem]">
                 DonorMan
               </h1>
             ) : (
@@ -156,7 +156,7 @@ export function MatchBoard() {
                 type="button"
                 aria-label="Back to calculator"
                 onClick={() => setTab("calculator")}
-                className="flex items-center gap-1 justify-self-start text-white/90 hover:text-white"
+                className="flex items-center gap-1 justify-self-start text-stone-700 hover:text-stone-900"
               >
                 <BackIcon className="size-5" />
                 <span className="text-[0.85rem] font-semibold">Back</span>
@@ -170,14 +170,14 @@ export function MatchBoard() {
                   <p
                     className={cn(
                       "text-[1.6rem] font-bold leading-none tabular-nums",
-                      band === "ok" && "text-emerald-400",
-                      band === "caution" && "text-amber-400",
-                      band === "severe" && "text-red-400"
+                      band === "ok" && "text-emerald-700",
+                      band === "caution" && "text-amber-500",
+                      band === "severe" && "text-red-600"
                     )}
                   >
                     {formatRatio(match.phmRatio)}
                   </p>
-                  <p className="text-[0.72rem] font-semibold tracking-wide text-white/60 uppercase">
+                  <p className="text-[0.72rem] font-semibold tracking-wide text-stone-500 uppercase">
                     PHM ratio
                   </p>
                 </div>
@@ -185,7 +185,7 @@ export function MatchBoard() {
                   <p
                     className={cn(
                       "text-[0.7rem] font-bold tracking-wide uppercase",
-                      band === "severe" ? "text-red-400" : "text-amber-400"
+                      band === "severe" ? "text-red-600" : "text-amber-600"
                     )}
                   >
                     Caution · {sizeCaution}
@@ -193,7 +193,7 @@ export function MatchBoard() {
                 )}
               </div>
             ) : tab === "formulas" ? (
-              <p className="text-center text-[0.95rem] font-bold text-white">Formulas</p>
+              <p className="text-center text-[0.95rem] font-bold text-stone-800">Formulas</p>
             ) : (
               <div />
             )}
@@ -205,7 +205,7 @@ export function MatchBoard() {
                   type="button"
                   aria-label="View formulas"
                   onClick={() => setTab("formulas")}
-                  className="flex size-9 items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors"
+                  className="flex size-9 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-900/8 hover:text-stone-800 transition-colors"
                 >
                   <FormulaIcon className="size-5" />
                 </button>
@@ -214,7 +214,7 @@ export function MatchBoard() {
                 type="button"
                 aria-label="Share results"
                 onClick={handleShare}
-                className="flex size-9 items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors"
+                className="flex size-9 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-900/8 hover:text-stone-800 transition-colors"
               >
                 <ShareIcon className="size-5" />
               </button>
@@ -223,31 +223,31 @@ export function MatchBoard() {
 
           {/* Gold PHM scale bar (calculator tab only) */}
           {tab === "calculator" && match && (
-            <div className="space-y-1 bg-[#011752]/60 px-3 py-1.5 landscape:space-y-0.5 landscape:py-1">
-              <div className="relative h-2 overflow-hidden rounded-full bg-white/20 landscape:h-1.5">
+            <div className="space-y-1 bg-white px-3 py-1.5 landscape:space-y-0.5 landscape:py-1">
+              <div className="relative h-2 overflow-hidden rounded-full bg-stone-200 landscape:h-1.5">
                 <div
                   className="absolute inset-y-0 left-0 rounded-full phm-scale-bar transition-[width] duration-150"
                   style={{ width: `${ratioPct}%` }}
                 />
                 <div
-                  className="absolute inset-y-0 w-0.5 bg-white/70"
+                  className="absolute inset-y-0 w-0.5 bg-stone-900/70"
                   style={{ left: `${PHM_UNDERSIZE_RATIO * 100}%` }}
                   aria-hidden="true"
                 />
                 <div
-                  className="absolute inset-y-0 w-0.5 bg-white/70"
+                  className="absolute inset-y-0 w-0.5 bg-stone-900/70"
                   style={{ left: `${Math.min(100, PHM_OVERSIZE_RATIO * 100)}%` }}
                   aria-hidden="true"
                 />
               </div>
-              <div className="flex items-center justify-between text-[0.75rem] font-medium text-white/70">
+              <div className="flex items-center justify-between text-[0.75rem] font-medium text-stone-600">
                 <span>{formatPercent(match.phmPercentDifference)}</span>
                 <span
                   className={cn(
                     "font-bold",
-                    band === "ok" && "text-emerald-400",
-                    band === "caution" && "text-amber-400",
-                    band === "severe" && "text-red-400"
+                    band === "ok" && "text-emerald-700",
+                    band === "caution" && "text-amber-600",
+                    band === "severe" && "text-red-600"
                   )}
                 >
                   {sizeCaution === "undersized"
@@ -260,12 +260,15 @@ export function MatchBoard() {
             </div>
           )}
 
-          {/* Navy/gold divider line */}
-          <div className="h-0.5 w-full" style={{ background: "linear-gradient(to right, #c8860a, #f5c842)" }} aria-hidden="true" />
+          {/* Teal/rose two-colour divider (recipient / donor) */}
+          <div className="grid h-1 grid-cols-2" aria-hidden="true">
+            <div className="bg-teal-700" />
+            <div className="bg-rose-700" />
+          </div>
 
           {tab === "calculator" && pediatricRecipient && (
             <p
-              className="bg-amber-900/60 px-3 py-1.5 text-center text-[0.75rem] font-semibold leading-snug text-amber-200"
+              className="bg-amber-50 px-3 py-1.5 text-center text-[0.75rem] font-semibold leading-snug text-amber-900"
               role="status"
             >
               Not validated for pediatric recipients

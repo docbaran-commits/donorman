@@ -9,11 +9,8 @@
   color-scheme: light;
   --background: #f3efe6;
   --foreground: #1c1917;
-  /* Icon navy blue (from app icon background) */
+  /* Icon navy (used for iPad frame and formula accents only) */
   --icon-navy: #011752;
-  /* Gold for the PHM scale bar */
-  --scale-gold-from: #c8860a;
-  --scale-gold-to: #f5c842;
   /* Filled ASAP by viewport-boot / ViewportHeight from visualViewport */
   --app-height: 100dvh;
   --app-top: 0px;
@@ -109,9 +106,9 @@ input.metric-range {
   user-select: none;
 }
 
-/* Gold PHM scale bar gradient used in match-board */
+/* PHM scale bar — teal (undersized end) → rose (oversized end) */
 .phm-scale-bar {
-  background: linear-gradient(to right, var(--scale-gold-from), var(--scale-gold-to));
+  background: linear-gradient(to right, #0f766e, #be123c);
 }
 
 input[type="range"]::-webkit-slider-runnable-track,
@@ -193,8 +190,8 @@ input[type="number"] {
   -webkit-font-smoothing: subpixel-antialiased;
   -moz-osx-font-smoothing: auto;
   text-rendering: auto;
-  /* Icon navy blue header */
-  background-color: var(--icon-navy);
+  /* Warm beige header — unchanged from original */
+  background-color: #efe8dc;
   transform: none !important;
   -webkit-transform: none !important;
   filter: none !important;
@@ -212,7 +209,6 @@ input[type="number"] {
   -webkit-transform: none !important;
   -webkit-text-stroke: 0;
   text-shadow: none;
-  /* Text on the navy header is white */
   color: inherit;
 }
 

@@ -80,7 +80,7 @@ export const viewport: Viewport = {
   // Overlay the keyboard instead of resizing the layout — paired with
   // ViewportHeight freezing --app-height while an input is focused.
   interactiveWidget: "overlays-content",
-  themeColor: "#011752",
+  themeColor: "#f3efe6",
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
