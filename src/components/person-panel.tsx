@@ -139,7 +139,7 @@ export function PersonPanel({
         </div>
 
         <div className="grid min-h-0 flex-1 grid-rows-2 gap-2">
-          <div className="flex min-h-0 flex-col justify-center space-y-1 rounded-xl bg-white/80 p-2 ring-1 ring-stone-200/90">
+          <div className="panel-row-ht flex min-h-0 flex-col justify-center space-y-1 rounded-xl bg-white/80 p-2 ring-1 ring-stone-200/90">
             <div className="flex h-8 flex-nowrap items-center gap-1 overflow-x-auto">
               <p className="shrink-0 text-[0.95rem] font-bold text-stone-800">Ht</p>
               <UnitTabs
@@ -238,7 +238,7 @@ export function PersonPanel({
             )}
           </div>
 
-          <div className="flex min-h-0 flex-col justify-center space-y-1 rounded-xl bg-white/80 p-2 ring-1 ring-stone-200/90">
+          <div className="panel-row-wt flex min-h-0 flex-col justify-center space-y-1 rounded-xl bg-white/80 p-2 ring-1 ring-stone-200/90">
             <div className="flex h-8 flex-nowrap items-center gap-1 overflow-x-auto">
               <p className="shrink-0 text-[0.95rem] font-bold text-stone-800">Wt</p>
               <UnitTabs

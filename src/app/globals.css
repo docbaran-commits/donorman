@@ -9,6 +9,11 @@
   color-scheme: light;
   --background: #f3efe6;
   --foreground: #1c1917;
+  /* Icon navy blue (from app icon background) */
+  --icon-navy: #011752;
+  /* Gold for the PHM scale bar */
+  --scale-gold-from: #c8860a;
+  --scale-gold-to: #f5c842;
   /* Filled ASAP by viewport-boot / ViewportHeight from visualViewport */
   --app-height: 100dvh;
   --app-top: 0px;
@@ -104,6 +109,11 @@ input.metric-range {
   user-select: none;
 }
 
+/* Gold PHM scale bar gradient used in match-board */
+.phm-scale-bar {
+  background: linear-gradient(to right, var(--scale-gold-from), var(--scale-gold-to));
+}
+
 input[type="range"]::-webkit-slider-runnable-track,
 input.metric-range::-webkit-slider-runnable-track {
   height: 0.5rem;
@@ -183,8 +193,8 @@ input[type="number"] {
   -webkit-font-smoothing: subpixel-antialiased;
   -moz-osx-font-smoothing: auto;
   text-rendering: auto;
-  /* Solid paint — no translucency that triggers backdrop rasterization */
-  background-color: #efe8dc;
+  /* Icon navy blue header */
+  background-color: var(--icon-navy);
   transform: none !important;
   -webkit-transform: none !important;
   filter: none !important;
@@ -202,6 +212,8 @@ input[type="number"] {
   -webkit-transform: none !important;
   -webkit-text-stroke: 0;
   text-shadow: none;
+  /* Text on the navy header is white */
+  color: inherit;
 }
 
 /* Slight optical weight so DonorMan doesn’t look soft at 1.35rem on retina */
@@ -244,10 +256,66 @@ input[type="number"] {
   display: none;
 }
 
+/*
+  Weight-field focus: hide the Height row so the Weight row gets full panel
+  height and is never obscured by the keyboard. This mirrors how the other
+  panel is hidden — prevents layout jitter on iPhone when editing weight.
+*/
+.phone-shell[data-editing][data-editing-field="wt"] .panel-row-ht {
+  display: none;
+}
+.phone-shell[data-editing][data-editing-field="ht"] .panel-row-wt {
+  display: none;
+}
+
 @media (min-width: 500px) {
   .phone-shell {
     margin-inline: 0;
     right: auto;
+  }
+}
+
+/* ── iPad inline formula strip ──────────────────────────────────────────
+   On iPad the formulas panel is always shown below the calculator so the
+   reviewer can see data entry + formulas together in one scrollable view.  */
+@media (min-width: 700px) {
+  .ipad-formula-strip {
+    display: block;
+    /* Fixed height so the calculator panels keep their proportions */
+    max-height: 42vh;
+  }
+}
+
+/* ── iPad / large-screen layout ───────────────────────────────────────── */
+/* iPad Mini portrait: 744px. iPad: 820px. iPad Pro: 1024px+              */
+@media (min-width: 700px) {
+  .phone-shell {
+    /* Centre horizontally on iPad — no transform (blurs text on retina) */
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    /* Wider column: fills nicely while staying readable */
+    max-width: 38rem;
+    /* Explicit width so margin-inline: auto centres it inside fixed positioning */
+    width: 38rem;
+    height: var(--app-height, 100dvh);
+    max-height: var(--app-height, 100dvh);
+    /* Visible border on the right to match left border */
+    border-left: 1px solid rgba(1, 23, 82, 0.12);
+    border-right: 1px solid rgba(1, 23, 82, 0.12);
+    box-shadow: 0 0 48px rgba(1, 23, 82, 0.08);
+  }
+}
+
+/* iPad landscape: even wider */
+@media (min-width: 700px) and (orientation: landscape) {
+  .phone-shell {
+    max-width: 60rem;
+    width: 60rem;
+  }
+  .phone-shell > main.panels {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
   }
 }
 

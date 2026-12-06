@@ -39,9 +39,67 @@ const defaultDonor: PersonDraft = {
   weightUnit: "kg",
 }
 
+type Tab = "calculator" | "formulas"
+
+function ShareIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+      <polyline points="16 6 12 2 8 6" />
+      <line x1="12" y1="2" x2="12" y2="15" />
+    </svg>
+  )
+}
+
+function FormulaIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M4 7V4h16v3" />
+      <path d="M9 20h6" />
+      <path d="M12 4v16" />
+    </svg>
+  )
+}
+
+function BackIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.5}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M15 18l-6-6 6-6" />
+    </svg>
+  )
+}
+
 export function MatchBoard() {
   const [recipient, setRecipient] = useState<PersonDraft>(defaultRecipient)
   const [donor, setDonor] = useState<PersonDraft>(defaultDonor)
+  const [tab, setTab] = useState<Tab>("calculator")
 
   const ready = isValidAdultMetrics(recipient) && isValidAdultMetrics(donor)
   const match = ready ? matchDonorRecipient(recipient, donor) : null
@@ -50,178 +108,355 @@ export function MatchBoard() {
   const ratioPct = match ? Math.min(140, Math.max(0, match.phmRatio * 100)) : 0
   const pediatricRecipient = recipient.ageYears < 18
 
+  async function handleShare() {
+    const lines: string[] = ["DonorMan — PHM Matching Result", ""]
+    if (match) {
+      lines.push(`PHM Ratio: ${formatRatio(match.phmRatio)} (${formatPercent(match.phmPercentDifference)})`)
+      if (sizeCaution) lines.push(`⚠️ ${sizeCaution.toUpperCase()}`)
+      lines.push("")
+      lines.push(`Recipient: ${recipient.sex === "male" ? "M" : "F"}, ${Math.round(recipient.ageYears)} yr, ${(recipient.heightM * 100).toFixed(0)} cm, ${Math.round(recipient.weightKg)} kg`)
+      lines.push(`  PHM ${formatGrams(match.recipient.predictedHeartMassG)}  BMI ${formatBmi(match.recipient.bmi)}  BSA ${formatBsa(match.recipient.bsaM2)}`)
+      lines.push("")
+      lines.push(`Donor: ${donor.sex === "male" ? "M" : "F"}, ${Math.round(donor.ageYears)} yr, ${(donor.heightM * 100).toFixed(0)} cm, ${Math.round(donor.weightKg)} kg`)
+      lines.push(`  PHM ${formatGrams(match.donor.predictedHeartMassG)}  BMI ${formatBmi(match.donor.bmi)}  BSA ${formatBsa(match.donor.bsaM2)}`)
+    } else {
+      lines.push("(Enter complete recipient and donor data to see results)")
+    }
+    lines.push("")
+    lines.push("https://docbaran-commits.github.io/donorman/")
+
+    const text = lines.join("\n")
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "DonorMan PHM Result", text })
+      } else {
+        await navigator.clipboard.writeText(text)
+        // silent success on desktop/non-share browsers
+      }
+    } catch {
+      // user cancelled or share not available — no-op
+    }
+  }
+
   return (
     <div className="min-h-dvh w-full">
-      {/*
-        .phone-shell is position:fixed to the visual viewport (see globals.css)
-        so the results strip can sit on the real iPhone bottom edge. Portrait
-        stays phone-width; landscape goes full width with side-by-side panels.
-      */}
       <div className="phone-shell flex flex-col overflow-hidden bg-[#f3efe6] min-[500px]:border-r min-[500px]:border-stone-300/70 min-[500px]:bg-[#f3efe6]/80 min-[500px]:shadow-[8px_0_28px_rgba(28,25,23,0.06)] landscape:border-0 landscape:bg-[#f3efe6] landscape:shadow-none">
-      <header className="phone-header shrink-0 border-b border-stone-200 bg-[#efe8dc] pt-[max(0.25rem,env(safe-area-inset-top))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pt-2.5 pb-1 landscape:px-4 landscape:pt-1.5 landscape:pb-0.5">
-          <h1 className="font-heading justify-self-start text-[1.4rem] leading-none text-stone-900 landscape:text-[1.25rem]">
-            DonorMan
-          </h1>
-          {match ? (
-            <div className="flex flex-col items-center gap-0.5" aria-live="polite">
-              <div className="flex items-baseline justify-center gap-1.5">
-                <p
-                  className={cn(
-                    "text-[1.6rem] font-bold leading-none tabular-nums",
-                    band === "ok" && "text-emerald-700",
-                    band === "caution" && "text-amber-500",
-                    band === "severe" && "text-red-600"
-                  )}
-                >
-                  {formatRatio(match.phmRatio)}
-                </p>
-                <p className="text-[0.72rem] font-semibold tracking-wide text-stone-500 uppercase">
-                  PHM ratio
-                </p>
-              </div>
-              {sizeCaution && (
-                <p
-                  className={cn(
-                    "text-[0.7rem] font-bold tracking-wide uppercase",
-                    band === "severe" ? "text-red-600" : "text-amber-600"
-                  )}
-                >
-                  Caution · {sizeCaution}
-                </p>
-              )}
-            </div>
-          ) : (
-            <div />
-          )}
-          <div aria-hidden="true" />
-        </div>
 
-        {match && (
-          <div className="space-y-1 bg-white px-3 py-1.5 landscape:space-y-0.5 landscape:py-1">
-            <div className="relative h-2 overflow-hidden rounded-full bg-stone-200 landscape:h-1.5">
-              <div
-                className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-teal-700 to-rose-700 transition-[width] duration-150"
-                style={{ width: `${ratioPct}%` }}
-              />
-              <div
-                className="absolute inset-y-0 w-0.5 bg-stone-900/70"
-                style={{ left: `${PHM_UNDERSIZE_RATIO * 100}%` }}
-                aria-hidden="true"
-              />
-              <div
-                className="absolute inset-y-0 w-0.5 bg-stone-900/70"
-                style={{ left: `${Math.min(100, PHM_OVERSIZE_RATIO * 100)}%` }}
-                aria-hidden="true"
-              />
-            </div>
-            <div className="flex items-center justify-between text-[0.75rem] font-medium text-stone-600">
-              <span>{formatPercent(match.phmPercentDifference)}</span>
-              <span
-                className={cn(
-                  "font-bold",
-                  band === "ok" && "text-emerald-700",
-                  band === "caution" && "text-amber-600",
-                  band === "severe" && "text-red-600"
-                )}
+        {/* ── HEADER (navy, shared by both tabs) ─────────────────────────── */}
+        <header className="phone-header shrink-0 border-b border-[#011752]/30 pt-[max(0.25rem,env(safe-area-inset-top))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pt-2.5 pb-1 landscape:px-4 landscape:pt-1.5 landscape:pb-0.5">
+            {/* Left: title or back button */}
+            {tab === "calculator" ? (
+              <h1 className="font-heading justify-self-start text-[1.4rem] leading-none text-white landscape:text-[1.25rem]">
+                DonorMan
+              </h1>
+            ) : (
+              <button
+                type="button"
+                aria-label="Back to calculator"
+                onClick={() => setTab("calculator")}
+                className="flex items-center gap-1 justify-self-start text-white/90 hover:text-white"
               >
-                {sizeCaution === "undersized"
-                  ? `< ${PHM_UNDERSIZE_RATIO}`
-                  : sizeCaution === "oversized"
-                    ? `> ${PHM_OVERSIZE_RATIO}`
-                    : `${PHM_UNDERSIZE_RATIO}–${PHM_OVERSIZE_RATIO}`}
-              </span>
+                <BackIcon className="size-5" />
+                <span className="text-[0.85rem] font-semibold">Back</span>
+              </button>
+            )}
+
+            {/* Centre: PHM ratio (calculator tab only) */}
+            {tab === "calculator" && match ? (
+              <div className="flex flex-col items-center gap-0.5" aria-live="polite">
+                <div className="flex items-baseline justify-center gap-1.5">
+                  <p
+                    className={cn(
+                      "text-[1.6rem] font-bold leading-none tabular-nums",
+                      band === "ok" && "text-emerald-400",
+                      band === "caution" && "text-amber-400",
+                      band === "severe" && "text-red-400"
+                    )}
+                  >
+                    {formatRatio(match.phmRatio)}
+                  </p>
+                  <p className="text-[0.72rem] font-semibold tracking-wide text-white/60 uppercase">
+                    PHM ratio
+                  </p>
+                </div>
+                {sizeCaution && (
+                  <p
+                    className={cn(
+                      "text-[0.7rem] font-bold tracking-wide uppercase",
+                      band === "severe" ? "text-red-400" : "text-amber-400"
+                    )}
+                  >
+                    Caution · {sizeCaution}
+                  </p>
+                )}
+              </div>
+            ) : tab === "formulas" ? (
+              <p className="text-center text-[0.95rem] font-bold text-white">Formulas</p>
+            ) : (
+              <div />
+            )}
+
+            {/* Right: share + formulas buttons */}
+            <div className="flex items-center justify-end gap-2">
+              {tab === "calculator" && (
+                <button
+                  type="button"
+                  aria-label="View formulas"
+                  onClick={() => setTab("formulas")}
+                  className="flex size-9 items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors"
+                >
+                  <FormulaIcon className="size-5" />
+                </button>
+              )}
+              <button
+                type="button"
+                aria-label="Share results"
+                onClick={handleShare}
+                className="flex size-9 items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white transition-colors"
+              >
+                <ShareIcon className="size-5" />
+              </button>
             </div>
           </div>
-        )}
 
-        <div className="grid h-1 grid-cols-2" aria-hidden="true">
-          <div className="bg-teal-700" />
-          <div className="bg-rose-700" />
-        </div>
-
-        {pediatricRecipient && (
-          <p
-            className="bg-amber-50 px-3 py-1.5 text-center text-[0.75rem] font-semibold leading-snug text-amber-900"
-            role="status"
-          >
-            Not validated for pediatric recipients
-          </p>
-        )}
-      </header>
-
-      {/*
-        .panels (globals.css) is a 1fr/1fr grid in portrait so Recipient and
-        Donor get identical outer heights. Landscape: side by side.
-      */}
-      <main className="panels min-h-0 flex-1 gap-2 overflow-hidden px-3 pt-2 pb-1 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] landscape:gap-3 landscape:px-4 landscape:pt-2 landscape:pb-1">
-        <PersonPanel
-          title="Recipient"
-          accent="recipient"
-          value={recipient}
-          onChange={setRecipient}
-          className="min-h-0 w-full overflow-y-auto overscroll-y-contain"
-        />
-        <PersonPanel
-          title="Donor"
-          accent="donor"
-          value={donor}
-          onChange={setDonor}
-          className="min-h-0 w-full overflow-y-auto overscroll-y-contain"
-        />
-      </main>
-
-      {match && (
-        <footer className="shrink-0 border-t border-stone-200 bg-white px-2.5 pt-1 pb-1.5 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] landscape:px-4 landscape:pt-1 landscape:pb-1">
-          <div className="landscape:flex landscape:flex-wrap landscape:items-center landscape:justify-center landscape:gap-x-4 landscape:gap-y-1">
-            <div className="grid grid-cols-2 place-items-center gap-x-2 gap-y-0 landscape:flex landscape:flex-1 landscape:justify-center landscape:gap-x-4">
-              <BmiBlock
-                label="Recipient"
-                bmi={match.recipient.bmi}
-                bsaM2={match.recipient.bsaM2}
-                tone="recipient"
-              />
-              <BmiBlock
-                label="Donor"
-                bmi={match.donor.bmi}
-                bsaM2={match.donor.bsaM2}
-                tone="donor"
-              />
-            </div>
-
-            <p
-              className="mt-0.5 text-center text-[0.8rem] font-bold tabular-nums text-stone-800 landscape:mt-0 landscape:shrink-0"
-              aria-live="polite"
-            >
-              <span className="font-semibold text-stone-500">donor / recipient ratio</span>{" "}
-              <span className="text-[0.95rem] text-stone-900">
-                {formatWeightPercent(donor.weightKg, recipient.weightKg)}
-              </span>
-            </p>
-
-            <div className="mt-0.5 border-t border-stone-200/90 pt-0.5 landscape:mt-0 landscape:flex landscape:flex-1 landscape:justify-center landscape:border-t-0 landscape:pt-0">
-              <div className="grid grid-cols-2 place-items-center gap-x-2 landscape:flex landscape:justify-center landscape:gap-x-4">
-                <HeartGrams
-                  mass={match.recipient.predictedHeartMassG}
-                  lv={match.recipient.leftVentricularMassG}
-                  rv={match.recipient.rightVentricularMassG}
-                  tone="recipient"
+          {/* Gold PHM scale bar (calculator tab only) */}
+          {tab === "calculator" && match && (
+            <div className="space-y-1 bg-[#011752]/60 px-3 py-1.5 landscape:space-y-0.5 landscape:py-1">
+              <div className="relative h-2 overflow-hidden rounded-full bg-white/20 landscape:h-1.5">
+                <div
+                  className="absolute inset-y-0 left-0 rounded-full phm-scale-bar transition-[width] duration-150"
+                  style={{ width: `${ratioPct}%` }}
                 />
-                <HeartGrams
-                  mass={match.donor.predictedHeartMassG}
-                  lv={match.donor.leftVentricularMassG}
-                  rv={match.donor.rightVentricularMassG}
-                  tone="donor"
+                <div
+                  className="absolute inset-y-0 w-0.5 bg-white/70"
+                  style={{ left: `${PHM_UNDERSIZE_RATIO * 100}%` }}
+                  aria-hidden="true"
+                />
+                <div
+                  className="absolute inset-y-0 w-0.5 bg-white/70"
+                  style={{ left: `${Math.min(100, PHM_OVERSIZE_RATIO * 100)}%` }}
+                  aria-hidden="true"
                 />
               </div>
+              <div className="flex items-center justify-between text-[0.75rem] font-medium text-white/70">
+                <span>{formatPercent(match.phmPercentDifference)}</span>
+                <span
+                  className={cn(
+                    "font-bold",
+                    band === "ok" && "text-emerald-400",
+                    band === "caution" && "text-amber-400",
+                    band === "severe" && "text-red-400"
+                  )}
+                >
+                  {sizeCaution === "undersized"
+                    ? `< ${PHM_UNDERSIZE_RATIO}`
+                    : sizeCaution === "oversized"
+                      ? `> ${PHM_OVERSIZE_RATIO}`
+                      : `${PHM_UNDERSIZE_RATIO}–${PHM_OVERSIZE_RATIO}`}
+                </span>
+              </div>
             </div>
+          )}
+
+          {/* Navy/gold divider line */}
+          <div className="h-0.5 w-full" style={{ background: "linear-gradient(to right, #c8860a, #f5c842)" }} aria-hidden="true" />
+
+          {tab === "calculator" && pediatricRecipient && (
+            <p
+              className="bg-amber-900/60 px-3 py-1.5 text-center text-[0.75rem] font-semibold leading-snug text-amber-200"
+              role="status"
+            >
+              Not validated for pediatric recipients
+            </p>
+          )}
+        </header>
+
+        {/* ── CALCULATOR TAB ──────────────────────────────────────────────── */}
+        {tab === "calculator" && (
+          <>
+            <main className="panels min-h-0 flex-1 gap-2 overflow-hidden px-3 pt-2 pb-1 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] landscape:gap-3 landscape:px-4 landscape:pt-2 landscape:pb-1">
+              <PersonPanel
+                title="Recipient"
+                accent="recipient"
+                value={recipient}
+                onChange={setRecipient}
+                className="min-h-0 w-full overflow-y-auto overscroll-y-contain"
+              />
+              <PersonPanel
+                title="Donor"
+                accent="donor"
+                value={donor}
+                onChange={setDonor}
+                className="min-h-0 w-full overflow-y-auto overscroll-y-contain"
+              />
+            </main>
+
+            {match && (
+              <footer className="shrink-0 border-t border-stone-200 bg-white px-2.5 pt-1 pb-1.5 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] landscape:px-4 landscape:pt-1 landscape:pb-1">
+                <div className="landscape:flex landscape:flex-wrap landscape:items-center landscape:justify-center landscape:gap-x-4 landscape:gap-y-1">
+                  <div className="grid grid-cols-2 place-items-center gap-x-2 gap-y-0 landscape:flex landscape:flex-1 landscape:justify-center landscape:gap-x-4">
+                    <BmiBlock
+                      label="Recipient"
+                      bmi={match.recipient.bmi}
+                      bsaM2={match.recipient.bsaM2}
+                      tone="recipient"
+                    />
+                    <BmiBlock
+                      label="Donor"
+                      bmi={match.donor.bmi}
+                      bsaM2={match.donor.bsaM2}
+                      tone="donor"
+                    />
+                  </div>
+
+                  <p
+                    className="mt-0.5 text-center text-[0.8rem] font-bold tabular-nums text-stone-800 landscape:mt-0 landscape:shrink-0"
+                    aria-live="polite"
+                  >
+                    <span className="font-semibold text-stone-500">donor / recipient ratio</span>{" "}
+                    <span className="text-[0.95rem] text-stone-900">
+                      {formatWeightPercent(donor.weightKg, recipient.weightKg)}
+                    </span>
+                  </p>
+
+                  <div className="mt-0.5 border-t border-stone-200/90 pt-0.5 landscape:mt-0 landscape:flex landscape:flex-1 landscape:justify-center landscape:border-t-0 landscape:pt-0">
+                    <div className="grid grid-cols-2 place-items-center gap-x-2 landscape:flex landscape:justify-center landscape:gap-x-4">
+                      <HeartGrams
+                        mass={match.recipient.predictedHeartMassG}
+                        lv={match.recipient.leftVentricularMassG}
+                        rv={match.recipient.rightVentricularMassG}
+                        tone="recipient"
+                      />
+                      <HeartGrams
+                        mass={match.donor.predictedHeartMassG}
+                        lv={match.donor.leftVentricularMassG}
+                        rv={match.donor.rightVentricularMassG}
+                        tone="donor"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </footer>
+            )}
+          </>
+        )}
+
+        {/* ── FORMULAS TAB ────────────────────────────────────────────────── */}
+        {tab === "formulas" && (
+          <main className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 py-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+            <FormulasPage />
+          </main>
+        )}
+
+        {/* ── IPAD INLINE FORMULA STRIP (always visible below the data entry) */}
+        {tab === "calculator" && (
+          <div className="ipad-formula-strip hidden overflow-y-auto overscroll-y-contain border-t border-[#011752]/10 bg-white/60 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <p className="mb-2 text-[0.7rem] font-bold uppercase tracking-widest text-[#011752]/50">
+              Formulas
+            </p>
+            <FormulasPage />
           </div>
-        </footer>
-      )}
+        )}
       </div>
     </div>
   )
 }
+
+/* ─── Formula page content ──────────────────────────────────────────────── */
+
+function Eq({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="my-2 overflow-x-auto rounded-lg bg-[#011752]/8 px-3 py-2.5 font-mono text-[0.82rem] font-semibold text-stone-900 ring-1 ring-[#011752]/10">
+      {children}
+    </div>
+  )
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-1">
+      <h2 className="text-[0.75rem] font-bold uppercase tracking-widest text-[#011752]/60">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+function Cite({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="mt-1 text-[0.72rem] leading-relaxed text-stone-500 italic">{children}</p>
+  )
+}
+
+function FormulasPage() {
+  return (
+    <div className="mx-auto max-w-lg space-y-5 text-stone-800">
+      <p className="text-[0.8rem] leading-relaxed text-stone-500">
+        Adult equations from MESA cohort studies used by UNOS / ISHLT PHM calculators.
+        Height in metres (m), weight in kg, age in years.
+      </p>
+
+      <Section title="Left Ventricular Mass (LVM)">
+        <Eq>
+          LVM (g) = a × height^0.54 × weight^0.61
+          <br />
+          <span className="text-stone-500">  a = 6.82 (female)   a = 8.25 (male)</span>
+        </Eq>
+        <Cite>Bluemke DA et al. JAMA 2008; 299(22):2650–2659. MESA cohort.</Cite>
+      </Section>
+
+      <Section title="Right Ventricular Mass (RVM)">
+        <Eq>
+          RVM (g) = a × age^−0.32 × height^1.135 × weight^0.315
+          <br />
+          <span className="text-stone-500">  a = 10.59 (female)  a = 11.25 (male)</span>
+        </Eq>
+        <Cite>Kawut SM et al. Circulation 2012; 125(23):2847–2856. MESA-RV cohort.</Cite>
+      </Section>
+
+      <Section title="Predicted Heart Mass (PHM)">
+        <Eq>PHM (g) = LVM + RVM</Eq>
+        <Cite>Combined ventricular mass as used by UNOS / ISHLT sizing calculators.</Cite>
+      </Section>
+
+      <Section title="PHM Ratio &amp; % Difference">
+        <Eq>
+          ratio = donor PHM ÷ recipient PHM
+          <br />
+          % diff = (donor − recipient) ÷ recipient × 100
+        </Eq>
+        <Eq>
+          <span className="text-emerald-700">0.86 – 1.20  →  acceptable (green)</span>
+          <br />
+          <span className="text-amber-600">{"< 0.86 or > 1.20  →  caution (amber)"}</span>
+          <br />
+          <span className="text-red-600">{"< 0.75  →  severe undersize (red)"}</span>
+        </Eq>
+        <Cite>Thresholds: ISHLT / UNOS PHM guidance, 2016 consensus.</Cite>
+      </Section>
+
+      <Section title="Body Mass Index (BMI)">
+        <Eq>BMI (kg/m²) = weight ÷ height²</Eq>
+      </Section>
+
+      <Section title="Body Surface Area (BSA)">
+        <Eq>
+          BSA (m²) = 0.007184 × weight^0.425 × height_cm^0.725
+        </Eq>
+        <Cite>DuBois D &amp; DuBois EF. Archives of Internal Medicine 1916; 17(6):863–871.</Cite>
+      </Section>
+
+      <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[0.78rem] leading-relaxed text-amber-900">
+        <strong>Clinical disclaimer:</strong> DonorMan is a calculation aid. It is not a
+        medical device, not validated for pediatric recipients, and does not replace
+        institutional protocols or clinical judgment.
+      </div>
+    </div>
+  )
+}
+
+/* ─── Helper components ─────────────────────────────────────────────────── */
 
 function formatWeightPercent(donorKg: number, recipientKg: number) {
   if (!Number.isFinite(donorKg) || !Number.isFinite(recipientKg) || recipientKg <= 0) {

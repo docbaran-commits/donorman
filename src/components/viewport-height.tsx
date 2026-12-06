@@ -43,12 +43,28 @@ export function ViewportHeight() {
 
     const shell = () => document.querySelector<HTMLElement>(".phone-shell")
 
+    const fieldGroupFor = (el: HTMLElement | null): string | null => {
+      if (!el) return null
+      // Identify the row group: "ht" for height inputs, "wt" for weight inputs
+      const id = el.id ?? ""
+      if (id.endsWith("-lb") || id.endsWith("-kg")) return "wt"
+      return "ht"
+    }
+
     const setEditing = (next: EditingPanel) => {
       editing = next
       const node = shell()
       if (!node) return
       if (next) node.setAttribute("data-editing", next)
       else node.removeAttribute("data-editing")
+    }
+
+    const setEditingField = (el: HTMLElement | null) => {
+      const node = shell()
+      if (!node) return
+      const group = fieldGroupFor(el)
+      if (group) node.setAttribute("data-editing-field", group)
+      else node.removeAttribute("data-editing-field")
     }
 
     const applyShellFrame = (height: number) => {
@@ -96,13 +112,17 @@ export function ViewportHeight() {
       if (panel && (keyboardLikely || editing === panel)) {
         // Focus mode: shell = area above keyboard; only the active panel shows.
         setEditing(panel)
+        setEditingField(el)
         applyShellFrame(height)
         ensureFieldVisible()
         return
       }
 
       // Full dual-panel layout.
-      if (editing) setEditing(null)
+      if (editing) {
+        setEditing(null)
+        setEditingField(null)
+      }
       if (height >= baselineHeight || baselineHeight === 0 || !el) {
         baselineHeight = height
       }
@@ -120,8 +140,12 @@ export function ViewportHeight() {
 
     const onFocusIn = () => {
       window.clearTimeout(blurTimer)
-      const panel = panelFor(focusedEditable())
-      if (panel) setEditing(panel)
+      const focused = focusedEditable()
+      const panel = panelFor(focused)
+      if (panel) {
+        setEditing(panel)
+        setEditingField(focused)
+      }
       // iOS keyboard animates in; sync a few times so the field tracks it.
       window.setTimeout(sync, 16)
       window.setTimeout(sync, 100)
@@ -136,6 +160,7 @@ export function ViewportHeight() {
       blurTimer = window.setTimeout(() => {
         if (!focusedEditable()) {
           setEditing(null)
+          setEditingField(null)
           sync()
         }
       }, 80)
