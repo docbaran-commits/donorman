@@ -254,7 +254,11 @@ export function PersonPanel({
                   max={MAX_WEIGHT_LB}
                   step={1}
                   value={clamp(lb, MIN_WEIGHT_LB, MAX_WEIGHT_LB)}
-                  onChange={(nextLb) => patch({ weightKg: lbToKg(Math.round(nextLb)) })}
+                  onChange={(nextLb) =>
+                    patch({
+                      weightKg: clamp(lbToKg(Math.round(nextLb)), MIN_WEIGHT_KG, MAX_WEIGHT_KG),
+                    })
+                  }
                   className="h-8 w-14"
                 />
               ) : (
@@ -264,7 +268,9 @@ export function PersonPanel({
                   max={MAX_WEIGHT_KG}
                   step={1}
                   value={clamp(kg, MIN_WEIGHT_KG, MAX_WEIGHT_KG)}
-                  onChange={(weightKg) => patch({ weightKg: Math.round(weightKg) })}
+                  onChange={(weightKg) =>
+                    patch({ weightKg: clamp(Math.round(weightKg), MIN_WEIGHT_KG, MAX_WEIGHT_KG) })
+                  }
                   className="h-8 w-14"
                 />
               )}
@@ -276,7 +282,11 @@ export function PersonPanel({
                 max={MAX_WEIGHT_LB}
                 step={1}
                 value={clamp(lb, MIN_WEIGHT_LB, MAX_WEIGHT_LB)}
-                onValueChange={(next) => patch({ weightKg: lbToKg(next) })}
+                onValueChange={(next) =>
+                  patch({
+                    weightKg: clamp(lbToKg(next), MIN_WEIGHT_KG, MAX_WEIGHT_KG),
+                  })
+                }
               />
             ) : (
               <RangeSlider
@@ -285,7 +295,9 @@ export function PersonPanel({
                 max={MAX_WEIGHT_KG}
                 step={1}
                 value={clamp(kg, MIN_WEIGHT_KG, MAX_WEIGHT_KG)}
-                onValueChange={(next) => patch({ weightKg: next })}
+                onValueChange={(next) =>
+                  patch({ weightKg: clamp(next, MIN_WEIGHT_KG, MAX_WEIGHT_KG) })
+                }
               />
             )}
           </div>

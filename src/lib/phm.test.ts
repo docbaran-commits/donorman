@@ -151,7 +151,7 @@ describe("PHM", () => {
     assert.equal(MIN_WEIGHT_LB, 20)
     assert.equal(MAX_WEIGHT_LB, 600)
     assert.equal(MIN_WEIGHT_KG, Math.round(lbToKg(20)))
-    assert.equal(MAX_WEIGHT_KG, Math.round(lbToKg(600)))
+    assert.equal(MAX_WEIGHT_KG, Math.ceil(lbToKg(600)))
     const base = {
       sex: "male" as const,
       ageYears: 40,
@@ -159,6 +159,8 @@ describe("PHM", () => {
     }
     assert.equal(isValidAdultMetrics({ ...base, weightKg: MIN_WEIGHT_KG }), true)
     assert.equal(isValidAdultMetrics({ ...base, weightKg: MAX_WEIGHT_KG }), true)
+    // Exact 600 lb must remain valid after lb→kg conversion (no UI collapse).
+    assert.equal(isValidAdultMetrics({ ...base, weightKg: lbToKg(600) }), true)
     assert.equal(isValidAdultMetrics({ ...base, weightKg: MIN_WEIGHT_KG - 1 }), false)
     assert.equal(isValidAdultMetrics({ ...base, weightKg: MAX_WEIGHT_KG + 1 }), false)
   })
