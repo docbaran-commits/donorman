@@ -116,10 +116,10 @@ export function PersonPanel({
           <div className="flex items-center gap-1" role="group" aria-label={`${title} sex`}>
             {(
               [
-                { sex: "female" as const, label: "Female", Icon: FemaleIcon },
-                { sex: "male" as const, label: "Male", Icon: MaleIcon },
+                { sex: "female" as const, label: "Female", short: "F", Icon: FemaleIcon },
+                { sex: "male" as const, label: "Male", short: "M", Icon: MaleIcon },
               ] as const
-            ).map(({ sex, label, Icon }) => (
+            ).map(({ sex, label, short, Icon }) => (
               <button
                 key={sex}
                 type="button"
@@ -128,11 +128,12 @@ export function PersonPanel({
                 title={label}
                 onClick={() => patch({ sex })}
                 className={cn(
-                  "flex size-9 items-center justify-center rounded-lg border transition-colors",
+                  "flex h-9 min-w-9 items-center justify-center gap-0.5 rounded-lg border px-1.5 transition-colors",
                   value.sex === sex ? chipOn : "border-stone-300 bg-white text-stone-700"
                 )}
               >
-                <Icon className="size-5" />
+                <Icon className="size-4 shrink-0" />
+                <span className="text-[0.8rem] font-bold leading-none tracking-wide">{short}</span>
               </button>
             ))}
           </div>
