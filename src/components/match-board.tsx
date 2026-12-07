@@ -263,12 +263,7 @@ export function MatchBoard() {
                   </p>
                 </div>
                 {sizeCaution && (
-                  <p
-                    className={cn(
-                      "text-[0.7rem] font-bold tracking-wide uppercase",
-                      band === "severe" ? "text-red-600" : "text-amber-600"
-                    )}
-                  >
+                  <p className="text-[0.7rem] font-bold tracking-wide uppercase text-red-600">
                     Caution · {sizeCaution}
                   </p>
                 )}

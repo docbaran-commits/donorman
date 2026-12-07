@@ -200,7 +200,7 @@ input[type="number"] {
   -webkit-transform: none !important;
   filter: none !important;
   text-shadow: none;
-  color: inherit;
+  /* Do not force color: inherit — that overrides PHM band / caution red utilities */
 }
 
 /*
