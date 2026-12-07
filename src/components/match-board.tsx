@@ -1,6 +1,7 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
+import { toBlob } from "html-to-image"
 
 import { PersonPanel, type PersonDraft } from "@/components/person-panel"
 import {
@@ -62,20 +63,15 @@ function ShareIcon({ className }: { className?: string }) {
 
 function FormulaIcon({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
+    <span
+      className={cn(
+        "inline-flex items-center justify-center text-[0.82rem] font-bold italic leading-none tracking-tight",
+        className
+      )}
       aria-hidden="true"
     >
-      <path d="M4 7V4h16v3" />
-      <path d="M9 20h6" />
-      <path d="M12 4v16" />
-    </svg>
+      f(x)
+    </span>
   )
 }
 
@@ -96,10 +92,52 @@ function BackIcon({ className }: { className?: string }) {
   )
 }
 
+/**
+ * html-to-image often drops ::-webkit-slider-runnable-track. Paint a real
+ * background track on each range so the shared screenshot matches on-screen UI.
+ */
+function paintRangeTracksForCapture(root: HTMLElement): () => void {
+  const ranges = root.querySelectorAll<HTMLInputElement>("input[type='range'], input.metric-range")
+  const restores: Array<() => void> = []
+
+  ranges.forEach((el) => {
+    const min = Number(el.min)
+    const max = Number(el.max)
+    const value = Number(el.value)
+    const lo = Number.isFinite(min) ? min : 0
+    const hi = Number.isFinite(max) && max > lo ? max : lo + 100
+    const pct = Math.min(100, Math.max(0, ((value - lo) / (hi - lo)) * 100))
+    const prevBackground = el.style.background
+    const prevAppearance = el.style.appearance
+    const prevWebkitAppearance = el.style.getPropertyValue("-webkit-appearance")
+
+    el.style.setProperty("-webkit-appearance", "none")
+    el.style.appearance = "none"
+    el.style.background = `linear-gradient(to right, #a8a29e 0%, #a8a29e ${pct}%, #d6d3d1 ${pct}%, #d6d3d1 100%)`
+    el.style.backgroundSize = "100% 0.5rem"
+    el.style.backgroundRepeat = "no-repeat"
+    el.style.backgroundPosition = "center"
+
+    restores.push(() => {
+      el.style.background = prevBackground
+      el.style.appearance = prevAppearance
+      if (prevWebkitAppearance) el.style.setProperty("-webkit-appearance", prevWebkitAppearance)
+      else el.style.removeProperty("-webkit-appearance")
+      el.style.removeProperty("background-size")
+      el.style.removeProperty("background-repeat")
+      el.style.removeProperty("background-position")
+    })
+  })
+
+  return () => restores.forEach((fn) => fn())
+}
+
 export function MatchBoard() {
   const [recipient, setRecipient] = useState<PersonDraft>(defaultRecipient)
   const [donor, setDonor] = useState<PersonDraft>(defaultDonor)
   const [tab, setTab] = useState<Tab>("calculator")
+  const [sharing, setSharing] = useState(false)
+  const shellRef = useRef<HTMLDivElement>(null)
 
   const ready = isValidAdultMetrics(recipient) && isValidAdultMetrics(donor)
   const match = ready ? matchDonorRecipient(recipient, donor) : null
@@ -109,38 +147,81 @@ export function MatchBoard() {
   const pediatricRecipient = recipient.ageYears < 18
 
   async function handleShare() {
-    const lines: string[] = ["DonorMan — PHM Matching Result", ""]
-    if (match) {
-      lines.push(`PHM Ratio: ${formatRatio(match.phmRatio)} (${formatPercent(match.phmPercentDifference)})`)
-      if (sizeCaution) lines.push(`⚠️ ${sizeCaution.toUpperCase()}`)
-      lines.push("")
-      lines.push(`Recipient: ${recipient.sex === "male" ? "M" : "F"}, ${Math.round(recipient.ageYears)} yr, ${(recipient.heightM * 100).toFixed(0)} cm, ${Math.round(recipient.weightKg)} kg`)
-      lines.push(`  PHM ${formatGrams(match.recipient.predictedHeartMassG)}  BMI ${formatBmi(match.recipient.bmi)}  BSA ${formatBsa(match.recipient.bsaM2)}`)
-      lines.push("")
-      lines.push(`Donor: ${donor.sex === "male" ? "M" : "F"}, ${Math.round(donor.ageYears)} yr, ${(donor.heightM * 100).toFixed(0)} cm, ${Math.round(donor.weightKg)} kg`)
-      lines.push(`  PHM ${formatGrams(match.donor.predictedHeartMassG)}  BMI ${formatBmi(match.donor.bmi)}  BSA ${formatBsa(match.donor.bsaM2)}`)
-    } else {
-      lines.push("(Enter complete recipient and donor data to see results)")
-    }
-    lines.push("")
-    lines.push("https://docbaran-commits.github.io/donorman/")
-
-    const text = lines.join("\n")
+    const node = shellRef.current
+    if (!node || sharing) return
+    setSharing(true)
+    const restoreTracks = paintRangeTracksForCapture(node)
     try {
-      if (navigator.share) {
-        await navigator.share({ title: "DonorMan PHM Result", text })
-      } else {
-        await navigator.clipboard.writeText(text)
-        // silent success on desktop/non-share browsers
+      // Capture a PNG of the calculator shell (screenshot), not a text summary.
+      const blob = await toBlob(node, {
+        backgroundColor: "#f3efe6",
+        pixelRatio: Math.min(2, window.devicePixelRatio || 2),
+        cacheBust: true,
+        // Fixed shell can confuse layout during clone — pin to its painted box.
+        style: {
+          position: "relative",
+          top: "0",
+          left: "0",
+          right: "auto",
+          margin: "0",
+          transform: "none",
+          height: `${node.offsetHeight}px`,
+          maxHeight: `${node.offsetHeight}px`,
+          width: `${node.offsetWidth}px`,
+          maxWidth: `${node.offsetWidth}px`,
+        },
+        filter: (el) => {
+          if (!(el instanceof HTMLElement)) return true
+          // Omit the share control itself from the shot.
+          return el.dataset.shareHide !== "true"
+        },
+      })
+      if (!blob) throw new Error("screenshot failed")
+
+      const file = new File([blob], "donorman-phm.png", { type: "image/png" })
+      const shareData: ShareData = {
+        files: [file],
+        title: "DonorMan PHM Result",
       }
-    } catch {
-      // user cancelled or share not available — no-op
+
+      if (typeof navigator.canShare === "function" && navigator.canShare(shareData)) {
+        await navigator.share(shareData)
+        return
+      }
+      if (navigator.share) {
+        // Some WebViews accept files without canShare reporting true.
+        try {
+          await navigator.share(shareData)
+          return
+        } catch (err) {
+          if (err instanceof DOMException && err.name === "AbortError") return
+        }
+      }
+
+      // Desktop / no file-share: download the PNG.
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = url
+      a.download = "donorman-phm.png"
+      document.body.appendChild(a)
+      a.click()
+      a.remove()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return
+      // silent failure — share cancelled or capture unsupported
+    } finally {
+      restoreTracks()
+      setSharing(false)
     }
   }
 
   return (
     <div className="min-h-dvh w-full">
-      <div className="phone-shell flex flex-col overflow-hidden bg-[#f3efe6] min-[500px]:border-r min-[500px]:border-stone-300/70 min-[500px]:bg-[#f3efe6]/80 min-[500px]:shadow-[8px_0_28px_rgba(28,25,23,0.06)] landscape:border-0 landscape:bg-[#f3efe6] landscape:shadow-none">
+      <div
+        ref={shellRef}
+        className="phone-shell flex flex-col overflow-hidden bg-[#f3efe6] min-[500px]:border-r min-[500px]:border-stone-300/70 min-[500px]:bg-[#f3efe6]/80 min-[500px]:shadow-[8px_0_28px_rgba(28,25,23,0.06)] landscape:border-0 landscape:bg-[#f3efe6] landscape:shadow-none"
+      >
 
         {/* ── HEADER (beige, shared by both tabs) ────────────────────────── */}
         <header className="phone-header shrink-0 border-b border-stone-200 pt-[max(0.25rem,env(safe-area-inset-top))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
@@ -148,7 +229,7 @@ export function MatchBoard() {
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pt-2.5 pb-1 landscape:px-4 landscape:pt-1.5 landscape:pb-0.5">
             {/* Left: title or back button */}
             {tab === "calculator" ? (
-              <h1 className="font-heading justify-self-start text-[1.4rem] leading-none text-stone-900 landscape:text-[1.25rem]">
+              <h1 className="font-heading justify-self-start text-[1.4rem] text-stone-900 landscape:text-[1.25rem]">
                 DonorMan
               </h1>
             ) : (
@@ -205,16 +286,18 @@ export function MatchBoard() {
                   type="button"
                   aria-label="View formulas"
                   onClick={() => setTab("formulas")}
-                  className="flex size-9 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-900/8 hover:text-stone-800 transition-colors"
+                  className="formulas-nav-btn flex size-9 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-900/8 hover:text-stone-800 transition-colors"
                 >
-                  <FormulaIcon className="size-5" />
+                  <FormulaIcon className="h-5 px-0.5" />
                 </button>
               )}
               <button
                 type="button"
                 aria-label="Share results"
+                data-share-hide="true"
+                disabled={sharing}
                 onClick={handleShare}
-                className="flex size-9 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-900/8 hover:text-stone-800 transition-colors"
+                className="flex size-9 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-900/8 hover:text-stone-800 transition-colors disabled:opacity-50"
               >
                 <ShareIcon className="size-5" />
               </button>
@@ -298,8 +381,8 @@ export function MatchBoard() {
 
             {match && (
               <footer className="shrink-0 border-t border-stone-200 bg-white px-2.5 pt-1 pb-1.5 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] landscape:px-4 landscape:pt-1 landscape:pb-1">
-                <div className="landscape:flex landscape:flex-wrap landscape:items-center landscape:justify-center landscape:gap-x-4 landscape:gap-y-1">
-                  <div className="grid grid-cols-2 place-items-center gap-x-2 gap-y-0 landscape:flex landscape:flex-1 landscape:justify-center landscape:gap-x-4">
+                <div className="landscape:flex landscape:flex-wrap landscape:items-center landscape:justify-center landscape:gap-x-3 landscape:gap-y-1">
+                  <div className="grid min-w-0 grid-cols-2 place-items-center gap-x-2 gap-y-0 landscape:flex landscape:flex-none landscape:justify-center landscape:gap-x-3">
                     <BmiBlock
                       label="Recipient"
                       bmi={match.recipient.bmi}
@@ -324,8 +407,8 @@ export function MatchBoard() {
                     </span>
                   </p>
 
-                  <div className="mt-0.5 border-t border-stone-200/90 pt-0.5 landscape:mt-0 landscape:flex landscape:flex-1 landscape:justify-center landscape:border-t-0 landscape:pt-0">
-                    <div className="grid grid-cols-2 place-items-center gap-x-2 landscape:flex landscape:justify-center landscape:gap-x-4">
+                  <div className="mt-0.5 min-w-0 border-t border-stone-200/90 pt-0.5 landscape:mt-0 landscape:flex landscape:flex-none landscape:justify-center landscape:border-t-0 landscape:pt-0">
+                    <div className="grid min-w-0 grid-cols-2 place-items-center gap-x-2 landscape:flex landscape:justify-center landscape:gap-x-3">
                       <HeartGrams
                         mass={match.recipient.predictedHeartMassG}
                         lv={match.recipient.leftVentricularMassG}

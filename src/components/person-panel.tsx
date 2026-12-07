@@ -96,9 +96,9 @@ export function PersonPanel({
         Header fixed; Ht and Wt each take half of the remaining height so both
         panels fill their equal outer boxes the same way.
       */}
-      <div className="flex min-h-0 flex-1 flex-col gap-2 px-2.5 py-2.5">
+      <div className="panel-body flex min-h-0 flex-1 flex-col gap-2 px-2.5 py-2.5 landscape:gap-1.5 landscape:py-1.5">
         <div className="flex shrink-0 items-center gap-2">
-          <h2 className={cn("min-w-0 flex-1 truncate text-[1.05rem] font-bold tracking-tight", ink)}>
+          <h2 className={cn("min-w-0 flex-1 truncate text-[1.05rem] font-bold tracking-tight landscape:text-[0.95rem]", ink)}>
             {title}
           </h2>
           <label className="flex items-center gap-1 text-[0.85rem] font-semibold text-stone-600">
@@ -116,10 +116,10 @@ export function PersonPanel({
           <div className="flex items-center gap-1" role="group" aria-label={`${title} sex`}>
             {(
               [
-                { sex: "female" as const, label: "Female", Icon: FemaleIcon },
-                { sex: "male" as const, label: "Male", Icon: MaleIcon },
+                { sex: "female" as const, label: "Female", short: "F", Icon: FemaleIcon },
+                { sex: "male" as const, label: "Male", short: "M", Icon: MaleIcon },
               ] as const
-            ).map(({ sex, label, Icon }) => (
+            ).map(({ sex, label, short, Icon }) => (
               <button
                 key={sex}
                 type="button"
@@ -128,19 +128,20 @@ export function PersonPanel({
                 title={label}
                 onClick={() => patch({ sex })}
                 className={cn(
-                  "flex size-9 items-center justify-center rounded-lg border transition-colors",
+                  "flex h-9 min-w-9 items-center justify-center gap-0.5 rounded-lg border px-1.5 transition-colors",
                   value.sex === sex ? chipOn : "border-stone-300 bg-white text-stone-700"
                 )}
               >
-                <Icon className="size-5" />
+                <Icon className="size-4 shrink-0" />
+                <span className="text-[0.8rem] font-bold leading-none tracking-wide">{short}</span>
               </button>
             ))}
           </div>
         </div>
 
-        <div className="grid min-h-0 flex-1 grid-rows-2 gap-2">
-          <div className="panel-row-ht flex min-h-0 flex-col justify-center space-y-1 rounded-xl bg-white/80 p-2 ring-1 ring-stone-200/90">
-            <div className="flex h-8 flex-nowrap items-center gap-1 overflow-x-auto">
+        <div className="panel-metrics grid min-h-0 flex-1 grid-rows-2 gap-2 landscape:gap-1.5">
+          <div className="panel-row-ht flex min-h-0 flex-col justify-center space-y-1 overflow-x-auto rounded-xl bg-white/80 p-2 ring-1 ring-stone-200/90 landscape:space-y-0.5 landscape:p-1.5">
+            <div className="flex h-8 shrink-0 flex-nowrap items-center gap-1 overflow-x-auto landscape:h-7">
               <p className="shrink-0 text-[0.95rem] font-bold text-stone-800">Ht</p>
               <UnitTabs
                 options={HEIGHT_UNITS}
@@ -238,8 +239,8 @@ export function PersonPanel({
             )}
           </div>
 
-          <div className="panel-row-wt flex min-h-0 flex-col justify-center space-y-1 rounded-xl bg-white/80 p-2 ring-1 ring-stone-200/90">
-            <div className="flex h-8 flex-nowrap items-center gap-1 overflow-x-auto">
+          <div className="panel-row-wt flex min-h-0 flex-col justify-center space-y-1 overflow-x-auto rounded-xl bg-white/80 p-2 ring-1 ring-stone-200/90 landscape:space-y-0.5 landscape:p-1.5">
+            <div className="flex h-8 shrink-0 flex-nowrap items-center gap-1 overflow-x-auto landscape:h-7">
               <p className="shrink-0 text-[0.95rem] font-bold text-stone-800">Wt</p>
               <UnitTabs
                 options={WEIGHT_UNITS}
@@ -364,7 +365,7 @@ function RangeSlider({
       onTouchCancel={endDrag}
       onInput={(event) => commit(Number(event.currentTarget.value))}
       onChange={(event) => commit(Number(event.currentTarget.value))}
-      className="metric-range block h-8 w-full shrink-0 cursor-pointer accent-stone-900"
+      className="metric-range block h-8 w-full shrink-0 cursor-pointer accent-stone-900 landscape:h-7"
     />
   )
 }

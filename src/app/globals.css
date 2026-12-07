@@ -40,15 +40,11 @@ body {
   overscroll-behavior: none;
 }
 
-/* Short landscape / Split View height — keep the phone shell usable */
+/* Short-landscape panel tweaks (shell width is set AFTER .phone-shell below) */
 @media (max-height: 500px) {
   body {
-    overflow: auto;
-    overscroll-behavior: auto;
-  }
-
-  .phone-shell {
-    min-height: var(--app-height, 100dvh);
+    overflow: hidden;
+    overscroll-behavior: none;
   }
 
   .phone-shell > header {
@@ -57,34 +53,32 @@ body {
 
   .phone-shell > main {
     flex: 1 1 auto;
-    min-height: 12rem;
+    min-height: 0;
   }
 
   .phone-shell > main.panels {
-    min-height: 12rem;
-  }
-}
-
-/* iPhone landscape: fill the wide canvas; panels sit side-by-side */
-@media (orientation: landscape) {
-  body {
-    overflow: hidden;
-    overscroll-behavior: none;
-  }
-
-  .phone-shell {
-    max-width: none;
-    width: 100%;
-    min-height: var(--app-height, 100dvh);
-  }
-
-  .phone-shell > main {
     min-height: 0;
+  }
+
+  .ipad-formula-strip {
+    display: none !important;
+  }
+
+  .panel-row-ht > div:first-child,
+  .panel-row-wt > div:first-child {
+    flex-shrink: 0;
+  }
+
+  .metric-range {
+    height: 1.75rem;
   }
 }
 
 .font-heading {
   font-family: var(--font-heading), ui-serif, Georgia, serif;
+  /* Display optical size = higher contrast, crisper glyph edges */
+  font-variation-settings: "SOFT" 0, "opsz" 144;
+  font-optical-sizing: none;
 }
 
 /* Keep typed values readable on iPhone without zooming */
@@ -187,9 +181,10 @@ input[type="number"] {
 .phone-shell > header.phone-header {
   position: relative;
   z-index: 2;
-  -webkit-font-smoothing: subpixel-antialiased;
-  -moz-osx-font-smoothing: auto;
-  text-rendering: auto;
+  overflow: visible;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: geometricPrecision;
   /* Warm beige header — unchanged from original */
   background-color: #efe8dc;
   transform: none !important;
@@ -202,20 +197,28 @@ input[type="number"] {
 .phone-shell > header.phone-header h1,
 .phone-shell > header.phone-header p,
 .phone-shell > header.phone-header span {
-  -webkit-font-smoothing: subpixel-antialiased;
-  -moz-osx-font-smoothing: auto;
-  text-rendering: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: geometricPrecision;
   transform: none !important;
   -webkit-transform: none !important;
-  -webkit-text-stroke: 0;
   text-shadow: none;
   color: inherit;
 }
 
-/* Slight optical weight so DonorMan doesn’t look soft at 1.35rem on retina */
+/*
+  DonorMan title: leading-none clipped Fraunces ink (soft/blurry top edge).
+  Room in the line box + display opsz keeps the top of D/M crisp.
+*/
 .phone-shell > header.phone-header h1 {
   letter-spacing: 0;
-  font-weight: 650;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow: visible;
+  padding-block: 0.12em 0.08em;
+  font-variation-settings: "SOFT" 0, "opsz" 144;
+  font-optical-sizing: none;
+  -webkit-text-stroke: 0;
 }
 
 /*
@@ -264,63 +267,25 @@ input[type="number"] {
   display: none;
 }
 
-@media (min-width: 500px) {
-  .phone-shell {
-    margin-inline: 0;
-    right: auto;
-  }
-}
+/*
+  Responsive shell widths MUST come after the base .phone-shell rule above,
+  or max-width: 26.875rem wins over landscape/tablet overrides.
+*/
 
-/* ── iPad inline formula strip ──────────────────────────────────────────
-   On iPad the formulas panel is always shown below the calculator so the
-   reviewer can see data entry + formulas together in one scrollable view.  */
-@media (min-width: 700px) {
-  .ipad-formula-strip {
-    display: block;
-    /* Fixed height so the calculator panels keep their proportions */
-    max-height: 42vh;
-  }
-}
-
-/* ── iPad / large-screen layout ───────────────────────────────────────── */
-/* iPad Mini portrait: 744px. iPad: 820px. iPad Pro: 1024px+              */
-@media (min-width: 700px) {
-  .phone-shell {
-    /* Centre horizontally on iPad — no transform (blurs text on retina) */
-    left: 0;
-    right: 0;
-    margin-inline: auto;
-    /* Wider column: fills nicely while staying readable */
-    max-width: 38rem;
-    /* Explicit width so margin-inline: auto centres it inside fixed positioning */
-    width: 38rem;
-    height: var(--app-height, 100dvh);
-    max-height: var(--app-height, 100dvh);
-    /* Visible border on the right to match left border */
-    border-left: 1px solid rgba(1, 23, 82, 0.12);
-    border-right: 1px solid rgba(1, 23, 82, 0.12);
-    box-shadow: 0 0 48px rgba(1, 23, 82, 0.08);
-  }
-}
-
-/* iPad landscape: even wider */
-@media (min-width: 700px) and (orientation: landscape) {
-  .phone-shell {
-    max-width: 60rem;
-    width: 60rem;
-  }
-  .phone-shell > main.panels {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-  }
-}
-
+/* Phone landscape: full viewport width, side-by-side panels */
 @media (orientation: landscape) {
+  body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
   .phone-shell {
     max-width: none;
+    width: 100%;
     left: 0;
     right: 0;
     margin-inline: 0;
+    min-height: var(--app-height, 100dvh);
   }
 
   .phone-shell > main.panels {
@@ -331,5 +296,131 @@ input[type="number"] {
   .phone-shell[data-editing] > main.panels {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);
+  }
+}
+
+/* Short phone landscape: never inherit tablet shell sizing */
+@media (orientation: landscape) and (max-height: 500px) {
+  .phone-shell {
+    max-width: none !important;
+    width: 100% !important;
+    margin-inline: 0 !important;
+  }
+
+  .ipad-formula-strip {
+    display: none !important;
+  }
+}
+
+/*
+  iPad / tablet only — require BOTH width and height so iPhone landscape
+  (e.g. 844×390) does not pick up the tablet shell or formula strip.
+*/
+@media (min-width: 700px) and (min-height: 500px) {
+  .ipad-formula-strip {
+    display: block;
+    max-height: 36vh;
+  }
+
+  .phone-shell .formulas-nav-btn {
+    display: none;
+  }
+
+  .phone-shell {
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    max-width: 38rem;
+    width: 38rem;
+    height: var(--app-height, 100dvh);
+    max-height: var(--app-height, 100dvh);
+    border-left: 1px solid rgba(1, 23, 82, 0.12);
+    border-right: 1px solid rgba(1, 23, 82, 0.12);
+    box-shadow: 0 0 48px rgba(1, 23, 82, 0.08);
+  }
+}
+
+/* iPad landscape: wider centered column */
+@media (min-width: 700px) and (min-height: 500px) and (orientation: landscape) {
+  .phone-shell {
+    max-width: min(60rem, calc(100% - 1.5rem));
+    width: min(60rem, calc(100% - 1.5rem));
+    margin-inline: auto;
+    left: 0;
+    right: 0;
+  }
+
+  .phone-shell > main.panels {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  /*
+    Keep Ht/Wt stacked at content height (not 1fr/1fr stretch). Side-by-side
+    metric columns are too narrow once Recipient|Donor share the row, and
+    stretched 1fr rows leave tall empty white cards.
+  */
+  .panel-metrics {
+    flex: 0 1 auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: start;
+  }
+
+  .panel-row-ht,
+  .panel-row-wt {
+    justify-content: flex-start;
+  }
+
+  .ipad-formula-strip {
+    max-height: 32vh;
+  }
+}
+
+/*
+  Wide iPad landscape: calculator left, formulas right —
+  both pages visible together.
+*/
+@media (min-width: 1100px) and (min-height: 500px) and (orientation: landscape) {
+  .phone-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    align-content: stretch;
+    max-width: min(72rem, calc(100% - 1.5rem));
+    width: min(72rem, calc(100% - 1.5rem));
+  }
+
+  .phone-shell > header.phone-header {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .phone-shell > main.panels {
+    grid-column: 1;
+    grid-row: 2;
+    min-height: 0;
+  }
+
+  .phone-shell > footer {
+    grid-column: 1;
+    grid-row: 3;
+  }
+
+  .phone-shell > .ipad-formula-strip {
+    display: block;
+    grid-column: 2;
+    grid-row: 2 / 4;
+    max-height: none;
+    height: 100%;
+    min-height: 0;
+    border-t: 0;
+    border-left: 1px solid rgba(1, 23, 82, 0.1);
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  .phone-shell > main:not(.panels) {
+    grid-column: 1 / -1;
+    grid-row: 2 / 4;
   }
 }
