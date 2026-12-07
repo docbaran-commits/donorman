@@ -12,10 +12,12 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "./",
     scope: "./",
     display: "standalone",
+    display_override: ["standalone", "minimal-ui"],
     background_color: "#f3efe6",
     theme_color: "#f3efe6",
     lang: "en",
     categories: ["medical", "utilities"],
+    prefer_related_applications: false,
     icons: [
       {
         src: "icon-192.png",
