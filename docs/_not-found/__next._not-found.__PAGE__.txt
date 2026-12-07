@@ -1,20 +1,17 @@
 1:"$Sreact.fragment"
-2:"/donorman/_next/static/chunks/26pmldo302ztx.js"
-3:"/donorman/_next/static/chunks/148v8f_7v-y4t.js"
-4:I[79520,["$2","$3"],""]
-6:I[49138,["$2","$3"],"ViewportHeight"]
-7:I[39756,["$2","$3"],"default"]
-8:I[37457,["$2","$3"],"default"]
-9:"PwaInstallPrompt"
-a:I[18163,["$2","$3"],"$9"]
-b:I[84364,["$2","$3"],"PwaRegister"]
-15:"ViewportBoundary"
-16:I[97367,["$2","$3"],"$15"]
-17:"MetadataBoundary"
-18:I[97367,["$2","$3"],"$17"]
-19:"$Sreact.suspense"
-:HL["/donorman/_next/static/chunks/09uk-i8hius-l.css","style"]
-5:T4d0,
+2:"/donorman/_next/static/chunks/3dvb1io0nomks.js"
+3:I[79520,["$2"],""]
+5:I[49138,["$2"],"ViewportHeight"]
+6:I[39756,["$2"],"default"]
+7:I[37457,["$2"],"default"]
+8:I[84364,["$2"],"PwaRegister"]
+11:"ViewportBoundary"
+12:I[97367,["$2"],"$11"]
+13:"MetadataBoundary"
+14:I[97367,["$2"],"$13"]
+15:"$Sreact.suspense"
+:HL["/donorman/_next/static/chunks/0xfcje-qnkac1.css","style"]
+4:T4d0,
 try {
   var baselineH = 0;
   var baselineO = window.innerWidth > window.innerHeight ? "l" : "p";
@@ -45,31 +42,28 @@ try {
     window.visualViewport.addEventListener("scroll", sync);
   }
 } catch (e) {}
+a:X
 d:X
-10:X
-10:C
-11:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":"$0:t:t:d:r:props:children:1:props:children:props:children:3:props:notFound:0:1:props:style","children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":"$0:t:t:d:r:props:children:1:props:children:props:children:3:props:notFound:0:1:props:children:props:children:1:props:style","children":404}],"$L12"]}]}]],null,"$L13"]}],"p":"$@14","v":null,"s":"$d"}}]]
-e:[["children",{"s":"/_not-found","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L7",null,{"parallelRouterKey":"children","template":["$","$L8",null,{}]}]]}],"p":"$@f","v":"$10","s":"$d"},"c":"$Q11"}]]
-0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/donorman/_next/static/chunks/09uk-i8hius-l.css","precedence":"next"}],["$","script","script-0",{"src":"/donorman/_next/static/chunks/26pmldo302ztx.js","async":true}],["$","script","script-1",{"src":"/donorman/_next/static/chunks/148v8f_7v-y4t.js","async":true}]],["$","html",null,{"lang":"en","suppressHydrationWarning":true,"className":"_0e0AoG_variable _21KBxG_variable h-full antialiased","children":["$","body",null,{"className":"min-h-dvh text-[16px] leading-snug tracking-[0.01em]","children":[["$","$L4",null,{"id":"theme-boot","strategy":"beforeInteractive","children":"\ntry {\n  document.documentElement.classList.remove(\"dark\");\n} catch (e) {}\n"}],["$","$L4",null,{"id":"viewport-boot","strategy":"beforeInteractive","children":"$5"}],["$","$L6",null,{}],["$","$L7",null,{"parallelRouterKey":"children","template":["$","$L8",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}],["$","$La",null,{}],["$","$Lb",null,{}]]}]}]]}],"p":"$@c","v":null,"s":"$d"},"c":"$Qe"},"h":{"r":["$","$1","h",{"children":[["$","meta",null,{"name":"robots","content":"noindex"}],["$","$L16",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=overlays-content"}],["$","meta","2",{"name":"theme-color","content":"#f3efe6"}],["$","meta","3",{"name":"color-scheme","content":"light"}]]}],["$","$L18",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$19",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"DonorMan"}],["$","meta","1",{"name":"description","content":"Predicted heart mass matching for donor and recipient sizing in heart transplantation."}],"$L1a","$L1b","$L1c","$L1d","$L1e","$L1f","$L20","$L21","$L22"]}]}],null]}],"$L23"]}],"p":"$@24","v":null,"s":"$d"}},"u":"$@25","b":"g3UY_v22IYnSDrdUpewR7"}
-26:I[97367,["$2","$3"],"OutletBoundary"]
-28:I[27201,["$2","$3"],"IconMark"]
-12:["$","div",null,{"style":"$0:t:t:d:r:props:children:1:props:children:props:children:3:props:notFound:0:1:props:children:props:children:2:props:style","children":["$","h2",null,{"style":"$0:t:t:d:r:props:children:1:props:children:props:children:3:props:notFound:0:1:props:children:props:children:2:props:children:props:style","children":"This page could not be found."}]}]
-13:["$","$L26",null,{"children":["$","$19",null,{"name":"Next.MetadataOutlet","children":"$@27"}]}]
-1a:["$","meta","2",{"name":"application-name","content":"DonorMan"}]
-1b:["$","link","3",{"rel":"manifest","href":"/donorman/manifest.webmanifest"}]
-1c:["$","meta","4",{"name":"format-detection","content":"telephone=no"}]
-1d:["$","meta","5",{"name":"mobile-web-app-capable","content":"yes"}]
-1e:["$","meta","6",{"name":"apple-mobile-web-app-title","content":"DonorMan"}]
-1f:["$","meta","7",{"name":"apple-mobile-web-app-status-bar-style","content":"black-translucent"}]
-20:["$","link","8",{"rel":"icon","href":"/donorman/icon.png?icon.1_drbn2_t5pqn.png","sizes":"512x512","type":"image/png"}]
-21:["$","link","9",{"rel":"apple-touch-icon","href":"/donorman/apple-icon.png?apple-icon.1_drbn2_t5pqn.png","sizes":"512x512","type":"image/png"}]
-22:["$","$L28","10",{}]
-23:["$","meta",null,{"name":"next-size-adjust","content":""}]
-d:300
-27:null
-25:true
 d:C
-f:"$undefined"
+e:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":"$0:t:t:d:r:props:children:1:props:children:props:children:3:props:notFound:0:1:props:style","children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":"$0:t:t:d:r:props:children:1:props:children:props:children:3:props:notFound:0:1:props:children:props:children:1:props:style","children":404}],["$","div",null,{"style":"$0:t:t:d:r:props:children:1:props:children:props:children:3:props:notFound:0:1:props:children:props:children:2:props:style","children":["$","h2",null,{"style":"$0:t:t:d:r:props:children:1:props:children:props:children:3:props:notFound:0:1:props:children:props:children:2:props:children:props:style","children":"This page could not be found."}]}]]}]}]],null,"$Lf"]}],"p":"$@10","v":null,"s":"$a"}}]]
+b:[["children",{"s":"/_not-found","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@c","v":"$d","s":"$a"},"c":"$Qe"}]]
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/donorman/_next/static/chunks/0xfcje-qnkac1.css","precedence":"next"}],["$","script","script-0",{"src":"/donorman/_next/static/chunks/3dvb1io0nomks.js","async":true}]],["$","html",null,{"lang":"en","suppressHydrationWarning":true,"className":"_0e0AoG_variable _21KBxG_variable h-full antialiased","children":["$","body",null,{"className":"min-h-dvh text-[16px] leading-snug tracking-[0.01em]","children":[["$","$L3",null,{"id":"theme-boot","strategy":"beforeInteractive","children":"\ntry {\n  document.documentElement.classList.remove(\"dark\");\n} catch (e) {}\n"}],["$","$L3",null,{"id":"viewport-boot","strategy":"beforeInteractive","children":"$4"}],["$","$L5",null,{}],["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}],["$","$L8",null,{}]]}]}]]}],"p":"$@9","v":null,"s":"$a"},"c":"$Qb"},"h":{"r":["$","$1","h",{"children":[["$","meta",null,{"name":"robots","content":"noindex"}],["$","$L12",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=overlays-content"}],["$","meta","2",{"name":"theme-color","content":"#f3efe6"}],["$","meta","3",{"name":"color-scheme","content":"light"}]]}],["$","$L14",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$15",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"DonorMan"}],["$","meta","1",{"name":"description","content":"Predicted heart mass matching for donor and recipient sizing in heart transplantation."}],["$","meta","2",{"name":"application-name","content":"DonorMan"}],["$","link","3",{"rel":"manifest","href":"/donorman/manifest.webmanifest"}],"$L16","$L17","$L18","$L19","$L1a","$L1b","$L1c"]}]}],null]}],"$L1d"]}],"p":"$@1e","v":null,"s":"$a"}},"u":"$@1f","b":"07I486HIRSfMvdkSvkoBb"}
+20:I[97367,["$2"],"OutletBoundary"]
+22:I[27201,["$2"],"IconMark"]
+f:["$","$L20",null,{"children":["$","$15",null,{"name":"Next.MetadataOutlet","children":"$@21"}]}]
+16:["$","meta","4",{"name":"format-detection","content":"telephone=no"}]
+17:["$","meta","5",{"name":"mobile-web-app-capable","content":"yes"}]
+18:["$","meta","6",{"name":"apple-mobile-web-app-title","content":"DonorMan"}]
+19:["$","meta","7",{"name":"apple-mobile-web-app-status-bar-style","content":"black-translucent"}]
+1a:["$","link","8",{"rel":"icon","href":"/donorman/icon.png?icon.1_drbn2_t5pqn.png","sizes":"512x512","type":"image/png"}]
+1b:["$","link","9",{"rel":"apple-touch-icon","href":"/donorman/apple-icon.png?apple-icon.1_drbn2_t5pqn.png","sizes":"512x512","type":"image/png"}]
+1c:["$","$L22","10",{}]
+1d:["$","meta",null,{"name":"next-size-adjust","content":""}]
+a:300
+21:null
+1f:true
+a:C
 c:"$undefined"
-24:"$undefined"
-14:"$undefined"
+9:"$undefined"
+1e:"$undefined"
+10:"$undefined"

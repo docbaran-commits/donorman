@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next"
 import { Fraunces, IBM_Plex_Sans } from "next/font/google"
 import Script from "next/script"
 
-import { PwaInstallPrompt } from "@/components/pwa-install-prompt"
 import { PwaRegister } from "@/components/pwa-register"
 import { ViewportHeight } from "@/components/viewport-height"
 
@@ -103,7 +102,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </Script>
         <ViewportHeight />
         {children}
-        <PwaInstallPrompt />
         <PwaRegister />
       </body>
     </html>
