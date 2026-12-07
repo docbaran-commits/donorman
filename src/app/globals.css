@@ -361,6 +361,7 @@ input[type="number"] {
     stretched 1fr rows leave tall empty white cards.
   */
   .panel-metrics {
+    flex: 0 1 auto;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto;
     align-content: start;
@@ -369,11 +370,6 @@ input[type="number"] {
   .panel-row-ht,
   .panel-row-wt {
     justify-content: flex-start;
-  }
-
-  /* Vertically balance the compact metrics block in tall side-by-side cards */
-  .panel-body {
-    justify-content: center;
   }
 
   .ipad-formula-strip {
