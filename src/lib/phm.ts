@@ -183,7 +183,9 @@ export const MAX_AGE_YEARS = 80
 export const MIN_WEIGHT_LB = 20
 export const MAX_WEIGHT_LB = 600
 export const MIN_WEIGHT_KG = Math.round(lbToKg(MIN_WEIGHT_LB))
-export const MAX_WEIGHT_KG = Math.round(lbToKg(MAX_WEIGHT_LB))
+// Ceiling so 600 lb (≈272.16 kg) stays valid — Math.round alone yields 272 and
+// rejects lbToKg(600), which collapses the match UI (“distorted” layout).
+export const MAX_WEIGHT_KG = Math.ceil(lbToKg(MAX_WEIGHT_LB))
 
 export type PhmRatioBand = "ok" | "caution" | "severe"
 export type PhmSizeCaution = "undersized" | "oversized" | null

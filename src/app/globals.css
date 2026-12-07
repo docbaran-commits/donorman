@@ -76,9 +76,8 @@ body {
 
 .font-heading {
   font-family: var(--font-heading), ui-serif, Georgia, serif;
-  /* Display optical size = higher contrast, crisper glyph edges */
-  font-variation-settings: "SOFT" 0, "opsz" 144;
   font-optical-sizing: none;
+  font-synthesis: none;
 }
 
 /* Keep typed values readable on iPhone without zooming */
@@ -197,28 +196,31 @@ input[type="number"] {
 .phone-shell > header.phone-header h1,
 .phone-shell > header.phone-header p,
 .phone-shell > header.phone-header span {
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: geometricPrecision;
   transform: none !important;
   -webkit-transform: none !important;
+  filter: none !important;
   text-shadow: none;
   color: inherit;
 }
 
 /*
-  DonorMan title: leading-none clipped Fraunces ink (soft/blurry top edge).
-  Room in the line box + display opsz keeps the top of D/M crisp.
+  DonorMan title: fixed-weight Fraunces (see layout.tsx) + roomy line box.
+  Variable Soft/opsz axes were softening the top half of glyphs on iOS.
 */
 .phone-shell > header.phone-header h1 {
-  letter-spacing: 0;
+  letter-spacing: 0.01em;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.4;
   overflow: visible;
-  padding-block: 0.12em 0.08em;
-  font-variation-settings: "SOFT" 0, "opsz" 144;
+  padding-block: 0.18em 0.12em;
   font-optical-sizing: none;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: geometricPrecision;
   -webkit-text-stroke: 0;
+  -webkit-text-fill-color: #1c1917;
+  color: #1c1917;
 }
 
 /*
