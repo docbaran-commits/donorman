@@ -85,6 +85,9 @@ body {
 
 .font-heading {
   font-family: var(--font-heading), ui-serif, Georgia, serif;
+  /* Display optical size = higher contrast, crisper glyph edges */
+  font-variation-settings: "SOFT" 0, "opsz" 144;
+  font-optical-sizing: none;
 }
 
 /* Keep typed values readable on iPhone without zooming */
@@ -187,9 +190,10 @@ input[type="number"] {
 .phone-shell > header.phone-header {
   position: relative;
   z-index: 2;
-  -webkit-font-smoothing: subpixel-antialiased;
-  -moz-osx-font-smoothing: auto;
-  text-rendering: auto;
+  overflow: visible;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: geometricPrecision;
   /* Warm beige header — unchanged from original */
   background-color: #efe8dc;
   transform: none !important;
@@ -202,20 +206,28 @@ input[type="number"] {
 .phone-shell > header.phone-header h1,
 .phone-shell > header.phone-header p,
 .phone-shell > header.phone-header span {
-  -webkit-font-smoothing: subpixel-antialiased;
-  -moz-osx-font-smoothing: auto;
-  text-rendering: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: geometricPrecision;
   transform: none !important;
   -webkit-transform: none !important;
-  -webkit-text-stroke: 0;
   text-shadow: none;
   color: inherit;
 }
 
-/* Slight optical weight so DonorMan doesn’t look soft at 1.35rem on retina */
+/*
+  DonorMan title: leading-none clipped Fraunces ink (soft/blurry top edge).
+  Room in the line box + display opsz keeps the top of D/M crisp.
+*/
 .phone-shell > header.phone-header h1 {
   letter-spacing: 0;
-  font-weight: 650;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow: visible;
+  padding-block: 0.12em 0.08em;
+  font-variation-settings: "SOFT" 0, "opsz" 144;
+  font-optical-sizing: none;
+  -webkit-text-stroke: 0;
 }
 
 /*

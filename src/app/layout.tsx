@@ -16,6 +16,9 @@ const plexSans = IBM_Plex_Sans({
 const fraunces = Fraunces({
   variable: "--font-heading",
   subsets: ["latin"],
+  // Softness off + optical size for title scale — Soft/opsz defaults make
+  // Fraunces look fuzzy along glyph edges (esp. the top of “DonorMan”).
+  axes: ["SOFT", "opsz"],
 })
 
 const themeBoot = `
