@@ -165,10 +165,9 @@ input[type="number"] {
   right: 0;
   width: 100%;
   max-width: 26.875rem;
-  /* Integer px only via --app-height; fractional heights blur header text.
-     --pwa-chrome-inset reserves space for the install banner / share chip. */
-  height: calc(var(--app-height, 100dvh) - var(--pwa-chrome-inset, 0px));
-  max-height: calc(var(--app-height, 100dvh) - var(--pwa-chrome-inset, 0px));
+  /* Integer px only via --app-height; fractional heights blur header text. */
+  height: var(--app-height, 100dvh);
+  max-height: var(--app-height, 100dvh);
   margin-inline: auto;
   /* No transform on the shell — nested 3D layers with the header blur text on iOS. */
 }
@@ -288,7 +287,7 @@ input[type="number"] {
     left: 0;
     right: 0;
     margin-inline: 0;
-    min-height: calc(var(--app-height, 100dvh) - var(--pwa-chrome-inset, 0px));
+    min-height: var(--app-height, 100dvh);
   }
 
   .phone-shell > main.panels {
@@ -335,8 +334,8 @@ input[type="number"] {
     margin-inline: auto;
     max-width: 38rem;
     width: 38rem;
-    height: calc(var(--app-height, 100dvh) - var(--pwa-chrome-inset, 0px));
-    max-height: calc(var(--app-height, 100dvh) - var(--pwa-chrome-inset, 0px));
+    height: var(--app-height, 100dvh);
+    max-height: var(--app-height, 100dvh);
     border-left: 1px solid rgba(1, 23, 82, 0.12);
     border-right: 1px solid rgba(1, 23, 82, 0.12);
     box-shadow: 0 0 48px rgba(1, 23, 82, 0.08);
