@@ -286,7 +286,7 @@ export function MatchBoard() {
                   type="button"
                   aria-label="View formulas"
                   onClick={() => setTab("formulas")}
-                  className="flex size-9 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-900/8 hover:text-stone-800 transition-colors"
+                  className="formulas-nav-btn flex size-9 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-900/8 hover:text-stone-800 transition-colors"
                 >
                   <FormulaIcon className="h-5 px-0.5" />
                 </button>
@@ -381,8 +381,8 @@ export function MatchBoard() {
 
             {match && (
               <footer className="shrink-0 border-t border-stone-200 bg-white px-2.5 pt-1 pb-1.5 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] landscape:px-4 landscape:pt-1 landscape:pb-1">
-                <div className="landscape:flex landscape:flex-wrap landscape:items-center landscape:justify-center landscape:gap-x-4 landscape:gap-y-1">
-                  <div className="grid grid-cols-2 place-items-center gap-x-2 gap-y-0 landscape:flex landscape:flex-1 landscape:justify-center landscape:gap-x-4">
+                <div className="landscape:flex landscape:flex-wrap landscape:items-center landscape:justify-center landscape:gap-x-3 landscape:gap-y-1">
+                  <div className="grid min-w-0 grid-cols-2 place-items-center gap-x-2 gap-y-0 landscape:flex landscape:flex-none landscape:justify-center landscape:gap-x-3">
                     <BmiBlock
                       label="Recipient"
                       bmi={match.recipient.bmi}
@@ -407,8 +407,8 @@ export function MatchBoard() {
                     </span>
                   </p>
 
-                  <div className="mt-0.5 border-t border-stone-200/90 pt-0.5 landscape:mt-0 landscape:flex landscape:flex-1 landscape:justify-center landscape:border-t-0 landscape:pt-0">
-                    <div className="grid grid-cols-2 place-items-center gap-x-2 landscape:flex landscape:justify-center landscape:gap-x-4">
+                  <div className="mt-0.5 min-w-0 border-t border-stone-200/90 pt-0.5 landscape:mt-0 landscape:flex landscape:flex-none landscape:justify-center landscape:border-t-0 landscape:pt-0">
+                    <div className="grid min-w-0 grid-cols-2 place-items-center gap-x-2 landscape:flex landscape:justify-center landscape:gap-x-3">
                       <HeartGrams
                         mass={match.recipient.predictedHeartMassG}
                         lv={match.recipient.leftVentricularMassG}

@@ -96,9 +96,9 @@ export function PersonPanel({
         Header fixed; Ht and Wt each take half of the remaining height so both
         panels fill their equal outer boxes the same way.
       */}
-      <div className="flex min-h-0 flex-1 flex-col gap-2 px-2.5 py-2.5">
+      <div className="panel-body flex min-h-0 flex-1 flex-col gap-2 px-2.5 py-2.5 landscape:gap-1.5 landscape:py-1.5">
         <div className="flex shrink-0 items-center gap-2">
-          <h2 className={cn("min-w-0 flex-1 truncate text-[1.05rem] font-bold tracking-tight", ink)}>
+          <h2 className={cn("min-w-0 flex-1 truncate text-[1.05rem] font-bold tracking-tight landscape:text-[0.95rem]", ink)}>
             {title}
           </h2>
           <label className="flex items-center gap-1 text-[0.85rem] font-semibold text-stone-600">
@@ -138,9 +138,9 @@ export function PersonPanel({
           </div>
         </div>
 
-        <div className="grid min-h-0 flex-1 grid-rows-2 gap-2">
-          <div className="panel-row-ht flex min-h-0 flex-col justify-center space-y-1 rounded-xl bg-white/80 p-2 ring-1 ring-stone-200/90">
-            <div className="flex h-8 flex-nowrap items-center gap-1 overflow-x-auto">
+        <div className="panel-metrics grid min-h-0 flex-1 grid-rows-2 gap-2 landscape:gap-1.5">
+          <div className="panel-row-ht flex min-h-0 flex-col justify-center space-y-1 overflow-x-auto rounded-xl bg-white/80 p-2 ring-1 ring-stone-200/90 landscape:space-y-0.5 landscape:p-1.5">
+            <div className="flex h-8 shrink-0 flex-nowrap items-center gap-1 overflow-x-auto landscape:h-7">
               <p className="shrink-0 text-[0.95rem] font-bold text-stone-800">Ht</p>
               <UnitTabs
                 options={HEIGHT_UNITS}
@@ -238,8 +238,8 @@ export function PersonPanel({
             )}
           </div>
 
-          <div className="panel-row-wt flex min-h-0 flex-col justify-center space-y-1 rounded-xl bg-white/80 p-2 ring-1 ring-stone-200/90">
-            <div className="flex h-8 flex-nowrap items-center gap-1 overflow-x-auto">
+          <div className="panel-row-wt flex min-h-0 flex-col justify-center space-y-1 overflow-x-auto rounded-xl bg-white/80 p-2 ring-1 ring-stone-200/90 landscape:space-y-0.5 landscape:p-1.5">
+            <div className="flex h-8 shrink-0 flex-nowrap items-center gap-1 overflow-x-auto landscape:h-7">
               <p className="shrink-0 text-[0.95rem] font-bold text-stone-800">Wt</p>
               <UnitTabs
                 options={WEIGHT_UNITS}
@@ -364,7 +364,7 @@ function RangeSlider({
       onTouchCancel={endDrag}
       onInput={(event) => commit(Number(event.currentTarget.value))}
       onChange={(event) => commit(Number(event.currentTarget.value))}
-      className="metric-range block h-8 w-full shrink-0 cursor-pointer accent-stone-900"
+      className="metric-range block h-8 w-full shrink-0 cursor-pointer accent-stone-900 landscape:h-7"
     />
   )
 }
