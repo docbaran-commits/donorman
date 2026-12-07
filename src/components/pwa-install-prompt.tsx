@@ -3,7 +3,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react"
 import QRCode from "qrcode"
 
-import { cn } from "@/lib/cn"
 import {
   DONORMAN_PUBLIC_URL,
   detectPlatform,
@@ -165,17 +164,17 @@ export function PwaInstallPrompt() {
   }, [sheetView, sheetOpen])
 
   const showBanner = ready && !standalone && !dismissed
-  const showFab = ready && !sheetOpen && (standalone || dismissed)
 
   useEffect(() => {
     if (!ready) return
-    // Keep calculator/footer clear of the fixed install chrome.
-    const inset = sheetOpen ? "0px" : showBanner ? "6.25rem" : showFab ? "4.5rem" : "0px"
+    // Only the install banner needs reserved bottom space — no floating chip
+    // that shrinks the shell or covers heart grams.
+    const inset = !sheetOpen && showBanner ? "6.25rem" : "0px"
     document.documentElement.style.setProperty("--pwa-chrome-inset", inset)
     return () => {
       document.documentElement.style.removeProperty("--pwa-chrome-inset")
     }
-  }, [ready, sheetOpen, showBanner, showFab])
+  }, [ready, sheetOpen, showBanner])
 
   if (!ready) return null
 
@@ -479,20 +478,6 @@ export function PwaInstallPrompt() {
         </div>
       )}
 
-      {showFab && (
-        <button
-          type="button"
-          onClick={() => openSheet("install")}
-          className={cn(
-            "fixed z-[55] flex items-center gap-1.5 rounded-full border border-stone-300/90 bg-[#efe8dc]/95 px-3 py-2 text-[0.75rem] font-bold text-stone-800 shadow-md backdrop-blur-sm hover:bg-[#efe8dc]",
-            "bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-[max(0.75rem,env(safe-area-inset-right))]"
-          )}
-          aria-label={standalone ? "Share DonorMan" : "Install or share DonorMan"}
-        >
-          <img src={iconSrc} alt="" width={20} height={20} className="size-5 rounded" />
-          {standalone ? "Share" : "Install"}
-        </button>
-      )}
     </>
   )
 }
