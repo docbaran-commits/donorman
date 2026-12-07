@@ -366,7 +366,7 @@ export function MatchBoard() {
               <div />
             )}
 
-            {/* Right: share + formulas buttons */}
+            {/* Right: formulas (share lives between heart weights in the footer) */}
             <div className="flex items-center justify-end gap-2">
               {tab === "calculator" && (
                 <button
@@ -378,16 +378,6 @@ export function MatchBoard() {
                   <FormulaIcon className="h-5 px-0.5" />
                 </button>
               )}
-              <button
-                type="button"
-                aria-label="Share results"
-                data-share-hide="true"
-                disabled={sharing}
-                onClick={handleShare}
-                className="flex size-9 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-900/8 hover:text-stone-800 transition-colors disabled:opacity-50"
-              >
-                <ShareIcon className="size-5" />
-              </button>
             </div>
           </div>
 
@@ -495,13 +485,23 @@ export function MatchBoard() {
                   </p>
 
                   <div className="mt-0.5 min-w-0 border-t border-stone-200/90 pt-0.5 landscape:mt-0 landscape:flex landscape:flex-none landscape:justify-center landscape:border-t-0 landscape:pt-0">
-                    <div className="grid min-w-0 grid-cols-2 place-items-center gap-x-2 landscape:flex landscape:justify-center landscape:gap-x-3">
+                    <div className="grid min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-x-1 landscape:flex landscape:justify-center landscape:gap-x-3">
                       <HeartGrams
                         mass={match.recipient.predictedHeartMassG}
                         lv={match.recipient.leftVentricularMassG}
                         rv={match.recipient.rightVentricularMassG}
                         tone="recipient"
                       />
+                      <button
+                        type="button"
+                        aria-label="Share results"
+                        data-share-hide="true"
+                        disabled={sharing}
+                        onClick={handleShare}
+                        className="mx-0.5 flex size-9 shrink-0 items-center justify-center self-center rounded-lg text-stone-500 hover:bg-stone-900/8 hover:text-stone-800 transition-colors disabled:opacity-50"
+                      >
+                        <ShareIcon className="size-5" />
+                      </button>
                       <HeartGrams
                         mass={match.donor.predictedHeartMassG}
                         lv={match.donor.leftVentricularMassG}
