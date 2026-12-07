@@ -93,43 +93,132 @@ function BackIcon({ className }: { className?: string }) {
 }
 
 /**
- * html-to-image often drops ::-webkit-slider-runnable-track. Paint a real
- * background track on each range so the shared screenshot matches on-screen UI.
+ * Prepare the shell for html-to-image capture.
+ *
+ * Range inputs and overflow-x-auto rows (esp. Height) rasterize with blurry /
+ * banded tracks in the shared PNG. Replace each slider with a crisp solid-color
+ * track + thumb, and clear overflow on metric rows for the duration of capture.
  */
-function paintRangeTracksForCapture(root: HTMLElement): () => void {
-  const ranges = root.querySelectorAll<HTMLInputElement>("input[type='range'], input.metric-range")
+function prepareShareCapture(root: HTMLElement): () => void {
   const restores: Array<() => void> = []
 
-  ranges.forEach((el) => {
+  root.querySelectorAll<HTMLElement>(".panel-row-ht, .panel-row-wt").forEach((row) => {
+    const prevOverflow = row.style.overflow
+    const prevOverflowX = row.style.overflowX
+    row.style.overflow = "visible"
+    row.style.overflowX = "visible"
+    restores.push(() => {
+      row.style.overflow = prevOverflow
+      row.style.overflowX = prevOverflowX
+    })
+
+    row.querySelectorAll<HTMLElement>(".overflow-x-auto, [class*='overflow-x-auto']").forEach((chipRow) => {
+      const prev = chipRow.style.overflowX
+      chipRow.style.overflowX = "visible"
+      restores.push(() => {
+        chipRow.style.overflowX = prev
+      })
+    })
+  })
+
+  root.querySelectorAll<HTMLInputElement>("input[type='range'], input.metric-range").forEach((el) => {
     const min = Number(el.min)
     const max = Number(el.max)
     const value = Number(el.value)
     const lo = Number.isFinite(min) ? min : 0
     const hi = Number.isFinite(max) && max > lo ? max : lo + 100
     const pct = Math.min(100, Math.max(0, ((value - lo) / (hi - lo)) * 100))
-    const prevBackground = el.style.background
-    const prevAppearance = el.style.appearance
-    const prevWebkitAppearance = el.style.getPropertyValue("-webkit-appearance")
 
-    el.style.setProperty("-webkit-appearance", "none")
-    el.style.appearance = "none"
-    el.style.background = `linear-gradient(to right, #a8a29e 0%, #a8a29e ${pct}%, #d6d3d1 ${pct}%, #d6d3d1 100%)`
-    el.style.backgroundSize = "100% 0.5rem"
-    el.style.backgroundRepeat = "no-repeat"
-    el.style.backgroundPosition = "center"
+    const host = el.parentElement
+    if (!host) return
+
+    const prevHostPosition = host.style.position
+    if (getComputedStyle(host).position === "static") {
+      host.style.position = "relative"
+    }
+
+    // Anchor the overlay to this input’s box inside the Ht/Wt card (not the card center).
+    const hostRect = host.getBoundingClientRect()
+    const elRect = el.getBoundingClientRect()
+    const top = elRect.top - hostRect.top
+    const left = elRect.left - hostRect.left
+    const width = elRect.width
+    const height = elRect.height || 32
+
+    const thumbPx = 22
+    const trackH = 8
+    const overlay = document.createElement("div")
+    overlay.setAttribute("data-share-slider", "true")
+    overlay.setAttribute("aria-hidden", "true")
+    overlay.style.cssText = [
+      "position:absolute",
+      `left:${left}px`,
+      `top:${top}px`,
+      `width:${width}px`,
+      `height:${height}px`,
+      "pointer-events:none",
+      "z-index:2",
+    ].join(";")
+
+    const track = document.createElement("div")
+    track.style.cssText = [
+      "position:absolute",
+      "left:0",
+      "right:0",
+      "top:50%",
+      `height:${trackH}px`,
+      `margin-top:-${trackH / 2}px`,
+      "border-radius:999px",
+      "background:#d6d3d1",
+    ].join(";")
+
+    const fill = document.createElement("div")
+    fill.style.cssText = [
+      "position:absolute",
+      "left:0",
+      "top:0",
+      "bottom:0",
+      `width:${pct}%`,
+      "border-radius:999px",
+      "background:#a8a29e",
+    ].join(";")
+    track.appendChild(fill)
+
+    const thumb = document.createElement("div")
+    const thumbLeft = Math.max(0, Math.min(width - thumbPx, (pct / 100) * width - thumbPx / 2))
+    thumb.style.cssText = [
+      "position:absolute",
+      `left:${thumbLeft}px`,
+      "top:50%",
+      `width:${thumbPx}px`,
+      `height:${thumbPx}px`,
+      `margin-top:-${thumbPx / 2}px`,
+      "border-radius:999px",
+      "background:#1c1917",
+      "border:3px solid #fafaf9",
+      "box-sizing:border-box",
+    ].join(";")
+
+    overlay.appendChild(track)
+    overlay.appendChild(thumb)
+    host.appendChild(overlay)
+
+    const prevOpacity = el.style.opacity
+    const prevPointer = el.style.pointerEvents
+    el.style.opacity = "0"
+    el.style.pointerEvents = "none"
 
     restores.push(() => {
-      el.style.background = prevBackground
-      el.style.appearance = prevAppearance
-      if (prevWebkitAppearance) el.style.setProperty("-webkit-appearance", prevWebkitAppearance)
-      else el.style.removeProperty("-webkit-appearance")
-      el.style.removeProperty("background-size")
-      el.style.removeProperty("background-repeat")
-      el.style.removeProperty("background-position")
+      overlay.remove()
+      el.style.opacity = prevOpacity
+      el.style.pointerEvents = prevPointer
+      host.style.position = prevHostPosition
     })
   })
 
-  return () => restores.forEach((fn) => fn())
+  return () => {
+    for (let i = restores.length - 1; i >= 0; i -= 1) restores[i]()
+  }
 }
 
 export function MatchBoard() {
@@ -150,12 +239,15 @@ export function MatchBoard() {
     const node = shellRef.current
     if (!node || sharing) return
     setSharing(true)
-    const restoreTracks = paintRangeTracksForCapture(node)
+    const restoreCapture = prepareShareCapture(node)
     try {
+      // Let layout settle after slider overlays / overflow tweaks.
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
       // Capture a PNG of the calculator shell (screenshot), not a text summary.
       const blob = await toBlob(node, {
         backgroundColor: "#f3efe6",
-        pixelRatio: Math.min(2, window.devicePixelRatio || 2),
+        // Integer DPR — fractional ratios soft-blur thin Ht tracks in the PNG.
+        pixelRatio: Math.max(2, Math.round(window.devicePixelRatio || 2)),
         cacheBust: true,
         // Fixed shell can confuse layout during clone — pin to its painted box.
         style: {
@@ -211,7 +303,7 @@ export function MatchBoard() {
       if (err instanceof DOMException && err.name === "AbortError") return
       // silent failure — share cancelled or capture unsupported
     } finally {
-      restoreTracks()
+      restoreCapture()
       setSharing(false)
     }
   }

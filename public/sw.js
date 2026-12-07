@@ -1,4 +1,4 @@
-const CACHE = "donorman-shell-v54"
+const CACHE = "donorman-shell-v55"
 
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting())
