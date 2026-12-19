@@ -87,6 +87,13 @@ input[type="number"] {
   font-weight: 600;
 }
 
+/* Height and weight rows, including unit chips — sliders stay unchanged. */
+.panel-row-ht .metric-entry-input,
+.panel-row-wt .metric-entry-input {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
 input[type="range"],
 input.metric-range {
   -webkit-appearance: none;

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 
 import { FemaleIcon, MaleIcon } from "@/components/sex-icons"
 import {
@@ -110,7 +110,8 @@ export function PersonPanel({
               step={1}
               value={age}
               onChange={(ageYears) => patch({ ageYears: Math.round(ageYears) })}
-              className="w-11"
+              className="w-12"
+              selectOnFocus
             />
           </label>
           <div className="flex items-center gap-1" role="group" aria-label={`${title} sex`}>
@@ -141,8 +142,8 @@ export function PersonPanel({
 
         <div className="panel-metrics grid min-h-0 flex-1 grid-rows-2 gap-2 landscape:gap-1.5">
           <div className="panel-row-ht flex min-h-0 flex-col justify-center space-y-1 overflow-x-auto rounded-xl bg-white/80 p-2 ring-1 ring-stone-200/90 landscape:space-y-0.5 landscape:p-1.5">
-            <div className="flex h-8 shrink-0 flex-nowrap items-center gap-1 overflow-x-auto landscape:h-7">
-              <p className="shrink-0 text-[0.95rem] font-bold text-stone-800">Ht</p>
+            <div className="metric-entry-row flex h-9 shrink-0 flex-nowrap items-center gap-1 overflow-x-auto landscape:h-8">
+              <p className="shrink-0 text-[1.08rem] font-bold text-stone-800">Ht</p>
               <UnitTabs
                 options={HEIGHT_UNITS}
                 value={value.heightUnit}
@@ -163,7 +164,7 @@ export function PersonPanel({
                         aria-checked={feet === option}
                         onClick={() => setHeightFromFeetInches(option, inches)}
                         className={cn(
-                          "size-7 rounded-md border text-[0.85rem] font-bold tabular-nums transition-colors",
+                          "size-8 rounded-md border text-[0.98rem] font-bold tabular-nums transition-colors",
                           feet === option ? chipOn : "border-stone-300 bg-white text-stone-800"
                         )}
                       >
@@ -171,7 +172,7 @@ export function PersonPanel({
                       </button>
                     ))}
                   </div>
-                  <span className="shrink-0 text-[0.75rem] font-semibold text-stone-500">ft</span>
+                  <span className="shrink-0 text-[0.88rem] font-semibold text-stone-500">ft</span>
                   <TinyNumber
                     id={`${title}-inches`}
                     min={0}
@@ -179,9 +180,10 @@ export function PersonPanel({
                     step={0.5}
                     value={inches}
                     onChange={(nextInches) => setHeightFromFeetInches(feet, nextInches)}
-                    className="h-8 w-10"
+                    className="metric-entry-input h-9 w-11"
+                    selectOnFocus
                   />
-                  <span className="shrink-0 text-[0.75rem] font-semibold text-stone-500">in</span>
+                  <span className="shrink-0 text-[0.88rem] font-semibold text-stone-500">in</span>
                 </>
               )}
               {value.heightUnit === "cm" && (
@@ -192,7 +194,8 @@ export function PersonPanel({
                   step={1}
                   value={clamp(cm, 140, 210)}
                   onChange={(nextCm) => patch({ heightM: cmToM(Math.round(nextCm)) })}
-                  className="h-8 w-12"
+                  className="metric-entry-input h-9 w-14"
+                  selectOnFocus
                 />
               )}
               {value.heightUnit === "m" && (
@@ -203,7 +206,8 @@ export function PersonPanel({
                   step={0.01}
                   value={Number(clamp(value.heightM, 1.4, 2.1).toFixed(2))}
                   onChange={(heightM) => patch({ heightM: Number(heightM.toFixed(2)) })}
-                  className="h-8 w-12"
+                  className="metric-entry-input h-9 w-14"
+                  selectOnFocus
                 />
               )}
             </div>
@@ -240,8 +244,8 @@ export function PersonPanel({
           </div>
 
           <div className="panel-row-wt flex min-h-0 flex-col justify-center space-y-1 overflow-x-auto rounded-xl bg-white/80 p-2 ring-1 ring-stone-200/90 landscape:space-y-0.5 landscape:p-1.5">
-            <div className="flex h-8 shrink-0 flex-nowrap items-center gap-1 overflow-x-auto landscape:h-7">
-              <p className="shrink-0 text-[0.95rem] font-bold text-stone-800">Wt</p>
+            <div className="metric-entry-row flex h-9 shrink-0 flex-nowrap items-center gap-1 overflow-x-auto landscape:h-8">
+              <p className="shrink-0 text-[1.08rem] font-bold text-stone-800">Wt</p>
               <UnitTabs
                 options={WEIGHT_UNITS}
                 value={value.weightUnit}
@@ -259,7 +263,8 @@ export function PersonPanel({
                       weightKg: clamp(lbToKg(Math.round(nextLb)), MIN_WEIGHT_KG, MAX_WEIGHT_KG),
                     })
                   }
-                  className="h-8 w-14"
+                  className="metric-entry-input h-9 w-16"
+                  selectOnFocus
                 />
               ) : (
                 <TinyNumber
@@ -271,7 +276,8 @@ export function PersonPanel({
                   onChange={(weightKg) =>
                     patch({ weightKg: clamp(Math.round(weightKg), MIN_WEIGHT_KG, MAX_WEIGHT_KG) })
                   }
-                  className="h-8 w-14"
+                  className="metric-entry-input h-9 w-16"
+                  selectOnFocus
                 />
               )}
             </div>
@@ -400,7 +406,7 @@ function UnitTabs<T extends string>({
           aria-pressed={value === option.id}
           onClick={() => onChange(option.id)}
           className={cn(
-            "rounded-full px-1.5 py-0.5 text-[0.7rem] font-bold transition-colors",
+            "rounded-full px-2 py-0.5 text-[0.82rem] font-bold transition-colors",
             value === option.id ? "bg-stone-900 text-white" : "text-stone-600"
           )}
         >
@@ -427,6 +433,7 @@ function TinyNumber({
   value,
   onChange,
   className,
+  selectOnFocus = false,
 }: {
   id: string
   min: number
@@ -435,8 +442,13 @@ function TinyNumber({
   value: number
   onChange: (next: number) => void
   className?: string
+  selectOnFocus?: boolean
 }) {
   const [draft, setDraft] = useState<string | null>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const selectPending = useRef(false)
+  const selectTimers = useRef<number[]>([])
+  const userEdited = useRef(false)
 
   function commit(raw: number) {
     if (!Number.isFinite(raw)) return
@@ -450,25 +462,62 @@ function TinyNumber({
     return Number.isFinite(next) ? next : null
   }
 
+  function cancelPendingSelect() {
+    for (const id of selectTimers.current) window.clearTimeout(id)
+    selectTimers.current = []
+  }
+
+  function selectWholeValue() {
+    const input = inputRef.current
+    if (!input || !selectOnFocus || userEdited.current) return
+    const apply = () => {
+      if (userEdited.current || document.activeElement !== input) return
+      input.setSelectionRange(0, input.value.length)
+    }
+    apply()
+    cancelPendingSelect()
+    selectTimers.current.push(window.setTimeout(apply, 0))
+    selectTimers.current.push(window.setTimeout(apply, 30))
+  }
+
+  useLayoutEffect(() => {
+    if (!selectPending.current) return
+    selectPending.current = false
+    selectWholeValue()
+  }, [draft])
+
   return (
     <input
+      ref={inputRef}
       id={id}
       type="text"
       inputMode="decimal"
       enterKeyHint="done"
       autoComplete="off"
       value={draft ?? formatFieldValue(value, step)}
-      onFocus={(event) => {
+      onFocus={() => {
+        userEdited.current = false
         setDraft(formatFieldValue(value, step))
-        event.currentTarget.select()
+        if (!selectOnFocus) return
+        selectPending.current = true
+        selectWholeValue()
+      }}
+      onMouseUp={(event) => {
+        if (!selectOnFocus) return
+        // Mouseup otherwise places the caret and clears the select-all.
+        event.preventDefault()
+        selectWholeValue()
       }}
       onChange={(event) => {
+        userEdited.current = true
+        cancelPendingSelect()
         const text = event.target.value.replace(/[^\d.-]/g, "")
         setDraft(text)
         const parsed = parseDraft(text)
         if (parsed !== null) commit(parsed)
       }}
       onBlur={() => {
+        cancelPendingSelect()
         const parsed = parseDraft(draft ?? "")
         commit(parsed ?? value)
         setDraft(null)
