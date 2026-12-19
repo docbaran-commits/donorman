@@ -16,7 +16,7 @@ DonorMan does **not** collect:
 - Health records or patient identifiers
 - Location, photos, contacts, or microphone/camera data
 - Usage analytics, crash reports, or advertising IDs
-- Payment or purchase information (the app is free and has no in-app purchases)
+- Payment card numbers. Optional App Store purchases are handled by Apple; DonorMan does not receive card details
 
 ## Information you enter
 
@@ -40,6 +40,8 @@ The optional web / PWA version may load static assets (HTML, CSS, JavaScript, ic
 ## Third parties
 
 DonorMan does not integrate advertising SDKs, analytics SDKs, social login, or crash-reporting services.
+
+The iOS app can offer a free trial and a one-time unlock through Apple In-App Purchase. Apple processes that purchase. Calculator inputs are not sent to Apple or to any purchase or analytics service.
 
 ## Children
 

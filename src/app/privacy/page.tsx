@@ -42,8 +42,8 @@ export default function PrivacyPage() {
               <li>Location, photos, contacts, or microphone/camera data</li>
               <li>Usage analytics, crash reports, or advertising IDs</li>
               <li>
-                Payment or purchase information (the app is free and has no
-                in-app purchases)
+                Payment card numbers. Optional App Store purchases are handled
+                by Apple; DonorMan does not receive card details
               </li>
             </ul>
           </section>
@@ -96,6 +96,12 @@ export default function PrivacyPage() {
             <p>
               DonorMan does not integrate advertising SDKs, analytics SDKs,
               social login, or crash-reporting services.
+            </p>
+            <p>
+              The iOS app can offer a free trial and a one-time unlock through
+              Apple In-App Purchase. Apple processes that purchase. Calculator
+              inputs, including sex, age, height, and weight, are not sent to
+              Apple or to any purchase or analytics service.
             </p>
           </section>
 

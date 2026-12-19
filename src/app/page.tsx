@@ -1,5 +1,10 @@
 import { MatchBoard } from "@/components/match-board"
+import { PurchaseGate } from "@/components/purchase-gate"
 
 export default function Home() {
-  return <MatchBoard />
+  return (
+    <PurchaseGate>
+      <MatchBoard />
+    </PurchaseGate>
+  )
 }

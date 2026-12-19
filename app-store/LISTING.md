@@ -98,7 +98,9 @@ DonorMan is a clinical calculator for adult heart-transplant size matching using
 
 No login. No account. No network calls for calculation—values are computed on device.
 
-To try the app: open it, adjust recipient and donor height/weight with the sliders or number fields, and watch the PHM ratio and caution label update in the header. Landscape shows recipient and donor side by side.
+The iOS app is a free download with a 30-day trial started by the free non-consumable “30-day Trial” (com.docbaran.donorman.trial30). Permanent access is the non-consumable com.docbaran.donorman.unlock. There is no subscription. Use Restore Purchases on the trial or unlock screen. Trial timing uses the StoreKit original purchase date.
+
+To try the app: start the trial, then adjust recipient and donor height/weight with the sliders or number fields, and watch the PHM ratio and caution label update in the header. Landscape shows recipient and donor side by side.
 
 Defaults are male recipient / female donor at 5′7″ and 70 kg (mild undersize caution from sex difference). Increase donor weight to move into the 0.86–1.2 band.
 ```

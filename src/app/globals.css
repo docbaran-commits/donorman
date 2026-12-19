@@ -426,3 +426,71 @@ input[type="number"] {
     grid-row: 2 / 4;
   }
 }
+
+/* Native iOS purchase gate only — the browser PWA never mounts this UI. */
+.purchase-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 1rem;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  background: rgba(28, 25, 23, 0.42);
+}
+
+.purchase-card {
+  width: min(100%, 26.5rem);
+  max-height: min(92dvh, 40rem);
+  overflow-y: auto;
+  border-radius: 1.25rem;
+  background: #f3efe6;
+  padding: 1.25rem 1.15rem 1.35rem;
+  box-shadow: 0 18px 40px rgba(28, 25, 23, 0.18);
+}
+
+.purchase-primary,
+.purchase-secondary {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.7rem;
+  border-radius: 0.85rem;
+  padding: 0.8rem 1rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.purchase-primary {
+  border: 0;
+  background: #011752;
+  color: white;
+}
+
+.purchase-primary:disabled,
+.purchase-secondary:disabled {
+  opacity: 0.6;
+}
+
+.purchase-secondary {
+  border: 1px solid #d6d3d1;
+  background: white;
+  color: #1c1917;
+}
+
+.purchase-countdown {
+  position: fixed;
+  top: max(0.4rem, env(safe-area-inset-top));
+  left: 50%;
+  z-index: 40;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: rgba(1, 23, 82, 0.92);
+  color: white;
+  padding: 0.28rem 0.7rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  pointer-events: none;
+}
