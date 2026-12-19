@@ -484,31 +484,28 @@ export function MatchBoard() {
                     />
                   </div>
 
-                  <p
-                    className="mt-0.5 text-center text-[0.8rem] font-bold tabular-nums text-stone-800 landscape:mt-0 landscape:shrink-0"
-                    aria-live="polite"
-                  >
-                    <span className="font-semibold text-stone-500">donor / recipient ratio</span>{" "}
-                    <span className="text-[0.95rem] text-stone-900">
-                      {formatWeightPercent(donor.weightKg, recipient.weightKg)}
-                    </span>
-                  </p>
-
-                  <div className="mt-0.5 min-w-0 border-t border-stone-200/90 pt-0.5 landscape:mt-0 landscape:flex landscape:flex-none landscape:justify-center landscape:border-t-0 landscape:pt-0">
-                    <div className="grid min-w-0 grid-cols-2 place-items-center gap-x-2 landscape:flex landscape:justify-center landscape:gap-x-3">
-                      <HeartGrams
-                        mass={match.recipient.predictedHeartMassG}
-                        lv={match.recipient.leftVentricularMassG}
-                        rv={match.recipient.rightVentricularMassG}
-                        tone="recipient"
-                      />
-                      <HeartGrams
-                        mass={match.donor.predictedHeartMassG}
-                        lv={match.donor.leftVentricularMassG}
-                        rv={match.donor.rightVentricularMassG}
-                        tone="donor"
-                      />
-                    </div>
+                  <div className="mt-0.5 grid min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-x-1 border-t border-stone-200/90 pt-0.5 landscape:mt-0 landscape:flex landscape:flex-none landscape:justify-center landscape:gap-x-3 landscape:border-t-0 landscape:pt-0">
+                    <HeartGrams
+                      mass={match.recipient.predictedHeartMassG}
+                      lv={match.recipient.leftVentricularMassG}
+                      rv={match.recipient.rightVentricularMassG}
+                      tone="recipient"
+                    />
+                    <p
+                      className="px-1 text-center text-[0.72rem] font-bold tabular-nums text-stone-800"
+                      aria-live="polite"
+                    >
+                      <span className="block font-semibold text-stone-500">D/R Ratio</span>
+                      <span className="text-[0.95rem] text-stone-900">
+                        {formatWeightPercent(donor.weightKg, recipient.weightKg)}
+                      </span>
+                    </p>
+                    <HeartGrams
+                      mass={match.donor.predictedHeartMassG}
+                      lv={match.donor.leftVentricularMassG}
+                      rv={match.donor.rightVentricularMassG}
+                      tone="donor"
+                    />
                   </div>
                 </div>
               </footer>
