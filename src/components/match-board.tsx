@@ -3,7 +3,8 @@
 import { useRef, useState } from "react"
 import { toBlob } from "html-to-image"
 
-import { PersonPanel, type PersonDraft } from "@/components/person-panel"
+import { type PersonDraft } from "@/components/person-panel"
+import { TILE_LETTERS, TileDeck } from "@/components/tile-deck"
 import {
   PHM_OVERSIZE_RATIO,
   PHM_UNDERSIZE_RATIO,
@@ -101,6 +102,17 @@ function BackIcon({ className }: { className?: string }) {
  */
 function prepareShareCapture(root: HTMLElement): () => void {
   const restores: Array<() => void> = []
+
+  root.querySelectorAll<HTMLElement>(".tile-deck .flex.h-full").forEach((track) => {
+    const prevWidth = track.style.width
+    const prevTransform = track.style.transform
+    track.style.width = "100%"
+    track.style.transform = "none"
+    restores.push(() => {
+      track.style.width = prevWidth
+      track.style.transform = prevTransform
+    })
+  })
 
   root.querySelectorAll<HTMLElement>(".panel-row-ht, .panel-row-wt").forEach((row) => {
     const prevOverflow = row.style.overflow
@@ -222,8 +234,20 @@ function prepareShareCapture(root: HTMLElement): () => void {
 }
 
 export function MatchBoard() {
-  const [recipient, setRecipient] = useState<PersonDraft>(defaultRecipient)
-  const [donor, setDonor] = useState<PersonDraft>(defaultDonor)
+  const [recipients, setRecipients] = useState<PersonDraft[]>(() => [
+    { ...defaultRecipient },
+    { ...defaultRecipient },
+    { ...defaultRecipient },
+  ])
+  const [donors, setDonors] = useState<PersonDraft[]>(() => [
+    { ...defaultDonor },
+    { ...defaultDonor },
+    { ...defaultDonor },
+  ])
+  const [recipientIndex, setRecipientIndex] = useState(0)
+  const [donorIndex, setDonorIndex] = useState(0)
+  const recipient = recipients[recipientIndex]
+  const donor = donors[donorIndex]
   const [tab, setTab] = useState<Tab>("calculator")
   const [sharing, setSharing] = useState(false)
   const shellRef = useRef<HTMLDivElement>(null)
@@ -443,19 +467,25 @@ export function MatchBoard() {
         {tab === "calculator" && (
           <>
             <main className="panels min-h-0 flex-1 gap-2 overflow-hidden px-3 pt-2 pb-1 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] landscape:gap-3 landscape:px-4 landscape:pt-2 landscape:pb-1">
-              <PersonPanel
-                title="Recipient"
+              <TileDeck
+                label="Recipient"
                 accent="recipient"
-                value={recipient}
-                onChange={setRecipient}
-                className="min-h-0 w-full overflow-y-auto overscroll-y-contain"
+                tiles={recipients}
+                index={recipientIndex}
+                onIndexChange={setRecipientIndex}
+                onTileChange={(tileIndex, next) =>
+                  setRecipients((current) => current.map((tile, i) => (i === tileIndex ? next : tile)))
+                }
               />
-              <PersonPanel
-                title="Donor"
+              <TileDeck
+                label="Donor"
                 accent="donor"
-                value={donor}
-                onChange={setDonor}
-                className="min-h-0 w-full overflow-y-auto overscroll-y-contain"
+                tiles={donors}
+                index={donorIndex}
+                onIndexChange={setDonorIndex}
+                onTileChange={(tileIndex, next) =>
+                  setDonors((current) => current.map((tile, i) => (i === tileIndex ? next : tile)))
+                }
               />
             </main>
 
@@ -464,13 +494,13 @@ export function MatchBoard() {
                 <div className="landscape:flex landscape:flex-wrap landscape:items-center landscape:justify-center landscape:gap-x-3 landscape:gap-y-1">
                   <div className="grid min-w-0 grid-cols-2 place-items-center gap-x-2 gap-y-0 landscape:flex landscape:flex-none landscape:justify-center landscape:gap-x-3">
                     <BmiBlock
-                      label="Recipient"
+                      label={`Recipient ${TILE_LETTERS[recipientIndex]}`}
                       bmi={match.recipient.bmi}
                       bsaM2={match.recipient.bsaM2}
                       tone="recipient"
                     />
                     <BmiBlock
-                      label="Donor"
+                      label={`Donor ${TILE_LETTERS[donorIndex]}`}
                       bmi={match.donor.bmi}
                       bsaM2={match.donor.bsaM2}
                       tone="donor"
