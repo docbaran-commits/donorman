@@ -37,6 +37,86 @@ export async function getExpenses(): Promise<Expense[]> {
   );
 }
 
+export type BooksPeriod = {
+  kind: "month" | "year";
+  value: string;
+  start: string;
+  end: string;
+};
+
+export type LedgerRow = {
+  id: string;
+  kind: "expense" | "income";
+  occurred_on: string;
+  label: string;
+  detail: string;
+  amount_cents: number;
+};
+
+export function parseBooksPeriod(raw: string | undefined, fallbackMonth: string): BooksPeriod {
+  const value = raw?.trim() || fallbackMonth;
+  if (/^\d{4}$/.test(value)) {
+    const year = Number(value);
+    return { kind: "year", value, start: `${year}-01-01`, end: `${year + 1}-01-01` };
+  }
+  const month = /^\d{4}-\d{2}$/.test(value) ? value : fallbackMonth;
+  const [yearText, monthText] = month.split("-");
+  const year = Number(yearText);
+  const monthNumber = Number(monthText);
+  const endMonth = monthNumber === 12 ? 1 : monthNumber + 1;
+  const endYear = monthNumber === 12 ? year + 1 : year;
+  return {
+    kind: "month",
+    value: month,
+    start: `${month}-01`,
+    end: `${endYear}-${String(endMonth).padStart(2, "0")}-01`,
+  };
+}
+
+export async function getBooks(period: BooksPeriod): Promise<{
+  incomeCents: number;
+  expenseCents: number;
+  categories: { category: string; amount_cents: number }[];
+  ledger: LedgerRow[];
+}> {
+  const [income] = await sql<{ total: number }>(
+    "select coalesce(sum(amount_cents), 0)::int as total from income_entries where received_on >= $1 and received_on < $2",
+    [period.start, period.end],
+  );
+  const [expense] = await sql<{ total: number }>(
+    "select coalesce(sum(amount_cents), 0)::int as total from expenses where spent_on >= $1 and spent_on < $2",
+    [period.start, period.end],
+  );
+  const categories = await sql<{ category: string; amount_cents: number }>(
+    `select category, sum(amount_cents)::int as amount_cents
+     from expenses
+     where spent_on >= $1 and spent_on < $2
+     group by category
+     order by amount_cents desc`,
+    [period.start, period.end],
+  );
+  const ledger = await sql<LedgerRow>(
+    `select id, 'expense' as kind, to_char(spent_on, 'YYYY-MM-DD') as occurred_on, vendor as label,
+            category as detail, amount_cents
+     from expenses
+     where spent_on >= $1 and spent_on < $2
+     union all
+     select id, 'income' as kind, to_char(received_on, 'YYYY-MM-DD') as occurred_on,
+            case when source = 'app-store' then 'App Store' else 'Other' end as label,
+            product as detail, amount_cents
+     from income_entries
+     where received_on >= $1 and received_on < $2
+     order by occurred_on desc, kind`,
+    [period.start, period.end],
+  );
+  return {
+    incomeCents: income?.total ?? 0,
+    expenseCents: expense?.total ?? 0,
+    categories,
+    ledger,
+  };
+}
+
 export async function getIncome(): Promise<IncomeEntry[]> {
   return sql<IncomeEntry>(
     `select id, to_char(received_on, 'YYYY-MM-DD') as received_on, source, product, amount_cents, notes
