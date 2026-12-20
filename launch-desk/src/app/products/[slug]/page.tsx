@@ -26,8 +26,8 @@ async function ProductContent({ params }: { params: Promise<{ slug: string }> })
 
   return (
     <div className="grid gap-5">
-      <Link href="/" className="text-sm font-semibold text-[var(--teal)] no-underline">
-        Back to board
+      <Link href="/launch" className="text-sm font-semibold text-[var(--teal)] no-underline">
+        Back to launch
       </Link>
       <header className="rounded-[1.6rem] bg-white p-5 ring-1 ring-[var(--line)]">
         <div className="flex items-start gap-4">

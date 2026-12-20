@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Fraunces, IBM_Plex_Sans } from "next/font/google";
 import { AppShell } from "@/components/app-shell";
 import "./globals.css";
@@ -16,8 +16,18 @@ const display = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "Launch Desk — Baran Software",
-  description: "Launch board for Baran Software products, checklist, and open work.",
+  title: "Baran Software",
+  description: "Business system for launches, partners, money, and feature requests.",
+  applicationName: "Baran Software",
+  appleWebApp: {
+    capable: true,
+    title: "Baran",
+    statusBarStyle: "default",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#f3efe6",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -7,6 +7,7 @@ const idPattern = /^[a-z0-9-]{1,64}$/;
 
 function refresh() {
   revalidatePath("/");
+  revalidatePath("/launch");
   revalidatePath("/checklist");
   revalidatePath("/work");
   revalidatePath("/products", "layout");

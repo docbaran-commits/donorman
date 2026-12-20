@@ -1,8 +1,8 @@
-# Launch Desk
+# Baran Software business system
 
-Internal launch board for Baran Software. It tracks product status, the launch checklist, and open pull requests for DonorMan, HemoMan, the company website, and company setup.
+Private web app and installable PWA for Baran Software.
 
-Checklist checks and notes are saved in the app database.
+Phase 1 is the shell: Home, Launch, Partners, Money, and Requests. Launch keeps the product board, checklist, and open-work snapshot. Partner passwords stay in 1Password. Later phases add item links, money, and feature-request capture.
 
 ## Run
 
@@ -12,5 +12,3 @@ npm run dev
 ```
 
 Open [http://127.0.0.1:43147](http://127.0.0.1:43147).
-
-The open-work list is a snapshot from GitHub on Dec 20, 2026. This app does not change those repositories.

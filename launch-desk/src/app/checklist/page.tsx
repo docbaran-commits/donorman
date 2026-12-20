@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { ChecklistList } from "@/components/checklist-list";
+import { LaunchNav } from "@/components/launch-nav";
 import { getChecklist } from "@/lib/queries";
 
 export default function ChecklistPage() {
@@ -18,6 +19,7 @@ async function ChecklistContent() {
 
   return (
     <div className="grid gap-5">
+      <LaunchNav />
       <header>
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--teal)]">Checklist</p>
         <h1 className="mt-1 font-[family-name:var(--font-display)] text-3xl text-[var(--navy)]">Launch items</h1>

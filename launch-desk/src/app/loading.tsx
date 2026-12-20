@@ -1,3 +1,3 @@
 export default function Loading() {
-  return <p className="text-[var(--muted)]">Loading launch desk…</p>;
+  return <p className="text-[var(--muted)]">Loading…</p>;
 }

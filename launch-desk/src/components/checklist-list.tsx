@@ -27,7 +27,7 @@ export function ChecklistList({ items }: { items: ChecklistItem[] }) {
             type="button"
             onClick={() => setFilter(value)}
             className={`rounded-full px-3 py-1.5 text-sm font-semibold ${
-              filter === value ? "bg-[var(--navy)] text-white" : "bg-white text-[var(--muted)] ring-1 ring-[var(--line)]"
+              filter === value ? "bg-[var(--navy)] text-white" : "bg-[var(--card)] text-[var(--muted)] ring-1 ring-[var(--line)]"
             }`}
           >
             {value}
@@ -41,7 +41,7 @@ export function ChecklistList({ items }: { items: ChecklistItem[] }) {
             type="button"
             onClick={() => setArea(value)}
             className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-              area === value ? "bg-[var(--teal)] text-white" : "bg-white text-[var(--muted)] ring-1 ring-[var(--line)]"
+              area === value ? "bg-[var(--teal)] text-white" : "bg-[var(--card)] text-[var(--muted)] ring-1 ring-[var(--line)]"
             }`}
           >
             {value}
@@ -50,7 +50,7 @@ export function ChecklistList({ items }: { items: ChecklistItem[] }) {
       </div>
 
       {visible.length === 0 ? (
-        <p className="rounded-3xl bg-white p-5 text-[var(--muted)] ring-1 ring-[var(--line)]">
+        <p className="rounded-3xl border border-[var(--line)] bg-[var(--card)] p-5 text-[var(--muted)]">
           No checklist items in this view.
         </p>
       ) : (
@@ -70,7 +70,7 @@ function ChecklistRow({ item }: { item: ChecklistItem }) {
   const [saved, setSaved] = useState(false);
 
   return (
-    <li className="rounded-3xl bg-white p-4 ring-1 ring-[var(--line)] sm:p-5">
+    <li className="rounded-3xl border border-[var(--line)] bg-[var(--card)] p-4 sm:p-5">
       <div className="flex items-start gap-3">
         <input
           type="checkbox"
