@@ -36,7 +36,7 @@ export function ViewportHeight() {
 
     const panelFor = (el: HTMLElement | null): EditingPanel => {
       if (!el) return null
-      const section = el.closest<HTMLElement>("main.panels > section[data-panel]")
+      const section = el.closest<HTMLElement>("section[data-panel]")
       const id = section?.dataset.panel
       return id === "recipient" || id === "donor" ? id : null
     }

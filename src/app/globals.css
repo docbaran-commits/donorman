@@ -16,6 +16,10 @@
   --app-top: 0px;
 }
 
+html {
+  overscroll-behavior-x: none;
+}
+
 html,
 body {
   min-height: 100%;
@@ -38,6 +42,7 @@ body {
   /* Prevent rubber-band revealing empty canvas outside the phone shell */
   overflow: hidden;
   overscroll-behavior: none;
+  overscroll-behavior-x: none;
 }
 
 /* Short-landscape panel tweaks (shell width is set AFTER .phone-shell below) */
@@ -242,11 +247,17 @@ input[type="number"] {
   align-content: stretch;
 }
 
-.phone-shell > main.panels > section {
+.phone-shell > main.panels > [data-panel] {
   min-height: 0;
   max-height: 100%;
   height: 100%;
   align-self: stretch;
+}
+
+.tile-deck,
+.tile-deck section,
+.tile-deck > div:last-child {
+  touch-action: pan-y;
 }
 
 /* Typing focus mode: one panel fills the space above the keyboard */
@@ -255,8 +266,8 @@ input[type="number"] {
   grid-template-rows: minmax(0, 1fr);
 }
 
-.phone-shell[data-editing="recipient"] > main.panels > section[data-panel="donor"],
-.phone-shell[data-editing="donor"] > main.panels > section[data-panel="recipient"] {
+.phone-shell[data-editing="recipient"] > main.panels > [data-panel="donor"],
+.phone-shell[data-editing="donor"] > main.panels > [data-panel="recipient"] {
   display: none;
 }
 
