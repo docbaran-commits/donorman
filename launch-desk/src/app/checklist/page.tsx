@@ -2,7 +2,9 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { ChecklistList } from "@/components/checklist-list";
 import { LaunchNav } from "@/components/launch-nav";
+import { SignInRequired } from "@/components/sign-in-required";
 import { getChecklist } from "@/lib/queries";
+import { currentViewer } from "@/lib/viewer";
 
 export default function ChecklistPage() {
   return (
@@ -14,6 +16,7 @@ export default function ChecklistPage() {
 
 async function ChecklistContent() {
   await connection();
+  if (!(await currentViewer())) return <SignInRequired />;
   const items = await getChecklist();
   const openCount = items.filter((item) => !item.done).length;
 

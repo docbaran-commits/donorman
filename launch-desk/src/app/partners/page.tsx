@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { PartnerCard } from "@/components/partner-card";
+import { SignInRequired } from "@/components/sign-in-required";
 import { getPartners } from "@/lib/queries";
+import { currentViewer } from "@/lib/viewer";
 
 export default function PartnersPage() {
   return (
@@ -13,6 +15,7 @@ export default function PartnersPage() {
 
 async function PartnersContent() {
   await connection();
+  if (!(await currentViewer())) return <SignInRequired />;
   const partners = await getPartners();
 
   return (

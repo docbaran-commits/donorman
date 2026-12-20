@@ -1,6 +1,9 @@
+import { requireIdentity } from "../../../../../cursor/identity";
 import { getReceipt } from "@/lib/queries";
 
-export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
+  const identity = await requireIdentity(request);
+  if (identity instanceof Response) return identity;
   const { id } = await context.params;
   if (!/^[a-z0-9-]{1,64}$/.test(id)) {
     return new Response("Not found", { status: 404 });

@@ -2,7 +2,9 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { MoneyForms } from "@/components/money-forms";
 import { formatDay, formatUsd } from "@/lib/format";
+import { SignInRequired } from "@/components/sign-in-required";
 import { getBooks, getExpenses, getIncome, parseBooksPeriod } from "@/lib/queries";
+import { currentViewer } from "@/lib/viewer";
 
 const categoryLabels: Record<string, string> = {
   hosting: "Hosting",
@@ -24,6 +26,7 @@ export default function MoneyPage({ searchParams }: { searchParams: Promise<{ pe
 
 async function MoneyContent({ searchParams }: { searchParams: Promise<{ period?: string }> }) {
   await connection();
+  if (!(await currentViewer())) return <SignInRequired />;
   const params = await searchParams;
   const requested = params.period?.trim() ?? "";
   const periodValid = requested === "" || /^\d{4}$/.test(requested) || /^\d{4}-\d{2}$/.test(requested);

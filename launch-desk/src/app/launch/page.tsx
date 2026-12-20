@@ -4,7 +4,9 @@ import { connection } from "next/server";
 import { LaunchNav } from "@/components/launch-nav";
 import { StatusPill } from "@/components/status-pill";
 import { percent } from "@/lib/format";
+import { SignInRequired } from "@/components/sign-in-required";
 import { getChecklist, getProgress, getWork } from "@/lib/queries";
+import { currentViewer } from "@/lib/viewer";
 
 export default function LaunchPage() {
   return (
@@ -16,6 +18,7 @@ export default function LaunchPage() {
 
 async function LaunchContent() {
   await connection();
+  if (!(await currentViewer())) return <SignInRequired />;
   const [products, checklist, work] = await Promise.all([getProgress(), getChecklist(), getWork()]);
   const openItems = checklist
     .filter((item) => !item.done)

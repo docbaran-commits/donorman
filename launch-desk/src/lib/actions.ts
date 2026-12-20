@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { cleanHttpsUrl, cleanOnePasswordUrl } from "@/lib/partner-url";
+import { getReceiptStorage } from "@/lib/queries";
+import { writerError } from "@/lib/viewer";
 
 const idPattern = /^[a-z0-9-]{1,64}$/;
 
@@ -21,6 +23,8 @@ const requestSources = new Set(["email", "app-store", "conversation", "other"]);
 const requestStatuses = new Set(["new", "planned", "done", "declined"]);
 
 export async function saveFeatureRequest(formData: FormData): Promise<{ error?: string }> {
+  const denied = await writerError();
+  if (denied) return { error: denied };
   const title = String(formData.get("title") ?? "").trim();
   const productId = String(formData.get("productId") ?? "").trim();
   const source = String(formData.get("source") ?? "");
@@ -46,6 +50,8 @@ export async function saveFeatureRequest(formData: FormData): Promise<{ error?: 
 }
 
 export async function setFeatureRequestStatus(id: string, status: string): Promise<{ error?: string }> {
+  const denied = await writerError();
+  if (denied) return { error: denied };
   if (!idPattern.test(id)) return { error: "Unknown request" };
   if (!requestStatuses.has(status)) return { error: "Choose a status" };
   const rows = await sql<{ id: string }>(
@@ -60,6 +66,20 @@ export async function setFeatureRequestStatus(id: string, status: string): Promi
 const expenseCategories = new Set(["hosting", "domains", "email", "apple", "software", "equipment", "other"]);
 const incomeSources = new Set(["app-store", "other"]);
 const receiptTypes = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
+const receiptCountLimit = 200;
+const receiptBytesLimit = 80_000_000;
+
+function receiptMatches(mime: string, bytes: Buffer): boolean {
+  if (mime === "image/jpeg") return bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  if (mime === "image/png") {
+    return bytes.length > 8 && bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  }
+  if (mime === "image/webp") {
+    return bytes.length > 12 && bytes.subarray(0, 4).toString("ascii") === "RIFF" && bytes.subarray(8, 12).toString("ascii") === "WEBP";
+  }
+  if (mime === "application/pdf") return bytes.length > 4 && bytes.subarray(0, 4).toString("ascii") === "%PDF";
+  return false;
+}
 
 function parseAmountCents(value: string): number | null {
   const trimmed = value.trim();
@@ -74,6 +94,8 @@ function parseDay(value: string): string | null {
 }
 
 export async function saveExpense(formData: FormData): Promise<{ error?: string }> {
+  const denied = await writerError();
+  if (denied) return { error: denied };
   const spentOn = parseDay(String(formData.get("spentOn") ?? ""));
   const vendor = String(formData.get("vendor") ?? "").trim();
   const amountCents = parseAmountCents(String(formData.get("amount") ?? ""));
@@ -94,8 +116,12 @@ export async function saveExpense(formData: FormData): Promise<{ error?: string 
   if (receipt instanceof File && receipt.size > 0) {
     if (!receiptTypes.has(receipt.type)) return { error: "Receipt must be a JPEG, PNG, WebP, or PDF" };
     if (receipt.size > 3_500_000) return { error: "Receipt must be under 3.5 MB" };
-    receiptMime = receipt.type;
     receiptBytes = Buffer.from(await receipt.arrayBuffer());
+    if (!receiptMatches(receipt.type, receiptBytes)) return { error: "Receipt must be a JPEG, PNG, WebP, or PDF" };
+    const stored = await getReceiptStorage();
+    if (stored.count >= receiptCountLimit) return { error: "Receipt storage is full" };
+    if (stored.bytes + receiptBytes.length > receiptBytesLimit) return { error: "Receipt storage is full" };
+    receiptMime = receipt.type;
   }
 
   await sql(
@@ -108,6 +134,8 @@ export async function saveExpense(formData: FormData): Promise<{ error?: string 
 }
 
 export async function saveIncome(formData: FormData): Promise<{ error?: string }> {
+  const denied = await writerError();
+  if (denied) return { error: denied };
   const receivedOn = parseDay(String(formData.get("receivedOn") ?? ""));
   const source = String(formData.get("source") ?? "");
   const product = String(formData.get("product") ?? "").trim();
@@ -166,6 +194,8 @@ function partnerFields(input: PartnerInput) {
 }
 
 export async function savePartner(input: PartnerInput): Promise<{ error?: string }> {
+  const denied = await writerError();
+  if (denied) return { error: denied };
   let fields: ReturnType<typeof partnerFields>;
   try {
     fields = partnerFields(input);
@@ -196,6 +226,8 @@ export async function savePartner(input: PartnerInput): Promise<{ error?: string
 }
 
 export async function setChecklistDone(id: string, done: boolean) {
+  const denied = await writerError();
+  if (denied) throw new Error(denied);
   if (!idPattern.test(id)) {
     throw new Error("Unknown checklist item");
   }
@@ -210,6 +242,8 @@ export async function setChecklistDone(id: string, done: boolean) {
 }
 
 export async function saveChecklistNote(id: string, note: string) {
+  const denied = await writerError();
+  if (denied) throw new Error(denied);
   if (!idPattern.test(id)) {
     throw new Error("Unknown checklist item");
   }

@@ -3,7 +3,9 @@ import { connection } from "next/server";
 import { LaunchNav } from "@/components/launch-nav";
 import { StatusPill } from "@/components/status-pill";
 import { formatDay } from "@/lib/format";
+import { SignInRequired } from "@/components/sign-in-required";
 import { getProducts, getWork } from "@/lib/queries";
+import { currentViewer } from "@/lib/viewer";
 
 export default function WorkPage() {
   return (
@@ -15,6 +17,7 @@ export default function WorkPage() {
 
 async function WorkContent() {
   await connection();
+  if (!(await currentViewer())) return <SignInRequired />;
   const [items, products] = await Promise.all([getWork(), getProducts()]);
   const names = new Map(products.map((product) => [product.id, product.name]));
 

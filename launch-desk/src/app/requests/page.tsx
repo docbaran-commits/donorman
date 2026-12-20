@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { RequestBoard } from "@/components/request-board";
+import { SignInRequired } from "@/components/sign-in-required";
 import { getFeatureRequests, getProducts } from "@/lib/queries";
+import { currentViewer } from "@/lib/viewer";
 
 export default function RequestsPage() {
   return (
@@ -13,6 +15,7 @@ export default function RequestsPage() {
 
 async function RequestsContent() {
   await connection();
+  if (!(await currentViewer())) return <SignInRequired />;
   const [products, requests] = await Promise.all([getProducts(), getFeatureRequests()]);
 
   return (

@@ -126,6 +126,15 @@ export async function getIncome(): Promise<IncomeEntry[]> {
   );
 }
 
+export async function getReceiptStorage(): Promise<{ count: number; bytes: number }> {
+  const rows = await sql<{ count: number; bytes: string | number }>(
+    `select count(*)::int as count, coalesce(sum(octet_length(receipt_bytes)), 0) as bytes
+     from expenses
+     where receipt_bytes is not null`,
+  );
+  return { count: rows[0]?.count ?? 0, bytes: Number(rows[0]?.bytes ?? 0) };
+}
+
 export async function getReceipt(id: string): Promise<{ mime: string; bytes: Buffer } | null> {
   const rows = await sql<{ receipt_mime: string | null; receipt_bytes: Buffer | null }>(
     "select receipt_mime, receipt_bytes from expenses where id = $1",

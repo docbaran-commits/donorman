@@ -5,7 +5,9 @@ import { notFound } from "next/navigation";
 import { ChecklistList } from "@/components/checklist-list";
 import { StatusPill } from "@/components/status-pill";
 import { formatDay, percent } from "@/lib/format";
+import { SignInRequired } from "@/components/sign-in-required";
 import { getChecklist, getProduct, getWork } from "@/lib/queries";
+import { currentViewer } from "@/lib/viewer";
 
 export default function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   return (
@@ -17,6 +19,7 @@ export default function ProductPage({ params }: { params: Promise<{ slug: string
 
 async function ProductContent({ params }: { params: Promise<{ slug: string }> }) {
   await connection();
+  if (!(await currentViewer())) return <SignInRequired />;
   const { slug } = await params;
   const product = await getProduct(slug);
   if (!product) notFound();

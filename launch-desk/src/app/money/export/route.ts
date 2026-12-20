@@ -1,3 +1,4 @@
+import { requireIdentity } from "../../../../cursor/identity";
 import { getBooks, parseBooksPeriod } from "@/lib/queries";
 
 function csvCell(value: string): string {
@@ -7,6 +8,8 @@ function csvCell(value: string): string {
 }
 
 export async function GET(request: Request) {
+  const identity = await requireIdentity(request);
+  if (identity instanceof Response) return identity;
   const url = new URL(request.url);
   const period = parseBooksPeriod(url.searchParams.get("period") ?? undefined, "2026-12");
   const books = await getBooks(period);

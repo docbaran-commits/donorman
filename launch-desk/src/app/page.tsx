@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
+import { SignInRequired } from "@/components/sign-in-required";
 import { getChecklist, getWork } from "@/lib/queries";
+import { currentViewer } from "@/lib/viewer";
 
 const areas = [
   {
@@ -36,6 +38,7 @@ export default function HomePage() {
 
 async function HomeContent() {
   await connection();
+  if (!(await currentViewer())) return <SignInRequired />;
   const [checklist, work] = await Promise.all([getChecklist(), getWork()]);
   const openCount = checklist.filter((item) => !item.done).length;
 
