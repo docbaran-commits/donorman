@@ -1,5 +1,23 @@
-const CACHE = "baran-dashboard-v1";
-const PRECACHE = ["/", "/launch", "/partners", "/money", "/requests", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
+const CACHE = "baran-dashboard-static-v2";
+const PRECACHE = [
+  "/offline.html",
+  "/manifest.webmanifest",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/icon-maskable-512.png",
+  "/apple-touch-icon.png",
+];
+
+function isStaticAsset(url) {
+  return (
+    url.pathname.startsWith("/_next/static/") ||
+    url.pathname === "/manifest.webmanifest" ||
+    url.pathname === "/offline.html" ||
+    url.pathname.endsWith(".png") ||
+    url.pathname.endsWith(".svg") ||
+    url.pathname.endsWith(".ico")
+  );
+}
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -28,6 +46,18 @@ self.addEventListener("fetch", (event) => {
   }
   if (url.origin !== self.location.origin) return;
 
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request).catch(async () => {
+        const offline = await caches.match("/offline.html");
+        return offline ?? Response.error();
+      }),
+    );
+    return;
+  }
+
+  if (!isStaticAsset(url)) return;
+
   event.respondWith(
     fetch(request)
       .then((response) => {
@@ -39,12 +69,7 @@ self.addEventListener("fetch", (event) => {
       })
       .catch(async () => {
         const cached = await caches.match(request);
-        if (cached) return cached;
-        if (request.mode === "navigate") {
-          const home = await caches.match("/");
-          if (home) return home;
-        }
-        return Response.error();
+        return cached ?? Response.error();
       }),
   );
 });

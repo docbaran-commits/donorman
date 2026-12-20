@@ -40,3 +40,17 @@ export type ProductProgress = Product & {
   done_count: number;
   total_count: number;
 };
+
+export type Partner = {
+  id: string;
+  name: string;
+  purpose: string;
+  site_url: string;
+  one_password_url: string;
+  owner: string;
+  renewal_on: string | Date | null;
+  status: string;
+  notes: string;
+  sort_order: number;
+  updated_at: string | Date;
+};
