@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { sql } from "@/lib/db";
 import { cleanHttpsUrl, cleanOnePasswordUrl } from "@/lib/partner-url";
-import { getReceiptStorage } from "@/lib/queries";
+import { getExpenseReceiptSize, getReceiptStorage } from "@/lib/queries";
 import { writerError } from "@/lib/viewer";
 
 const idPattern = /^[a-z0-9-]{1,64}$/;
@@ -45,6 +45,48 @@ export async function saveFeatureRequest(formData: FormData): Promise<{ error?: 
      values ($1, $2, $3, $4, 'new', $5, $6)`,
     [`request-${crypto.randomUUID().slice(0, 8)}`, title, productId, source, notes, requestedOn],
   );
+  refresh();
+  return {};
+}
+
+export async function updateFeatureRequest(formData: FormData): Promise<{ error?: string }> {
+  const denied = await writerError();
+  if (denied) return { error: denied };
+  const id = String(formData.get("id") ?? "");
+  const title = String(formData.get("title") ?? "").trim();
+  const productId = String(formData.get("productId") ?? "").trim();
+  const source = String(formData.get("source") ?? "");
+  const requestedOn = parseDay(String(formData.get("requestedOn") ?? ""));
+  const notes = String(formData.get("notes") ?? "").trim();
+
+  if (!idPattern.test(id)) return { error: "Unknown request" };
+  if (title.length < 1 || title.length > 120) return { error: "Enter the request" };
+  if (!idPattern.test(productId)) return { error: "Choose a product" };
+  if (!requestSources.has(source)) return { error: "Choose a source" };
+  if (!requestedOn) return { error: "Enter the date" };
+  if (notes.length > 500) return { error: "Note is too long" };
+
+  const products = await sql<{ id: string }>("select id from products where id = $1", [productId]);
+  if (products.length === 0) return { error: "Choose a product" };
+
+  const rows = await sql<{ id: string }>(
+    `update feature_requests
+     set title = $2, product_id = $3, source = $4, notes = $5, requested_on = $6, updated_at = now()
+     where id = $1
+     returning id`,
+    [id, title, productId, source, notes, requestedOn],
+  );
+  if (rows.length === 0) return { error: "Unknown request" };
+  refresh();
+  return {};
+}
+
+export async function deleteFeatureRequest(id: string): Promise<{ error?: string }> {
+  const denied = await writerError();
+  if (denied) return { error: denied };
+  if (!idPattern.test(id)) return { error: "Unknown request" };
+  const rows = await sql<{ id: string }>("delete from feature_requests where id = $1 returning id", [id]);
+  if (rows.length === 0) return { error: "Unknown request" };
   refresh();
   return {};
 }
@@ -133,6 +175,80 @@ export async function saveExpense(formData: FormData): Promise<{ error?: string 
   return {};
 }
 
+export async function updateExpense(formData: FormData): Promise<{ error?: string }> {
+  const denied = await writerError();
+  if (denied) return { error: denied };
+  const id = String(formData.get("id") ?? "");
+  const spentOn = parseDay(String(formData.get("spentOn") ?? ""));
+  const vendor = String(formData.get("vendor") ?? "").trim();
+  const amountCents = parseAmountCents(String(formData.get("amount") ?? ""));
+  const category = String(formData.get("category") ?? "");
+  const paymentMethod = String(formData.get("paymentMethod") ?? "").trim();
+  const notes = String(formData.get("notes") ?? "").trim();
+  const receipt = formData.get("receipt");
+  const removeReceipt = String(formData.get("removeReceipt") ?? "") === "yes";
+
+  if (!idPattern.test(id)) return { error: "Unknown expense" };
+  if (!spentOn) return { error: "Enter the expense date" };
+  if (vendor.length < 1 || vendor.length > 80) return { error: "Enter a vendor" };
+  if (amountCents === null) return { error: "Enter an amount in dollars" };
+  if (!expenseCategories.has(category)) return { error: "Choose a category" };
+  if (paymentMethod.length > 40) return { error: "Payment method is too long" };
+  if (notes.length > 500) return { error: "Note is too long" };
+
+  const existingBytes = await getExpenseReceiptSize(id);
+  if (existingBytes === null) return { error: "Unknown expense" };
+
+  let receiptMime: string | null | undefined;
+  let receiptBytes: Buffer | null | undefined;
+  if (receipt instanceof File && receipt.size > 0) {
+    if (!receiptTypes.has(receipt.type)) return { error: "Receipt must be a JPEG, PNG, WebP, or PDF" };
+    if (receipt.size > 3_500_000) return { error: "Receipt must be under 3.5 MB" };
+    receiptBytes = Buffer.from(await receipt.arrayBuffer());
+    if (!receiptMatches(receipt.type, receiptBytes)) return { error: "Receipt must be a JPEG, PNG, WebP, or PDF" };
+    const stored = await getReceiptStorage();
+    const nextCount = stored.count + (existingBytes > 0 ? 0 : 1);
+    const nextBytes = stored.bytes - existingBytes + receiptBytes.length;
+    if (nextCount > receiptCountLimit) return { error: "Receipt storage is full" };
+    if (nextBytes > receiptBytesLimit) return { error: "Receipt storage is full" };
+    receiptMime = receipt.type;
+  } else if (removeReceipt) {
+    receiptMime = null;
+    receiptBytes = null;
+  }
+
+  const rows =
+    receiptMime === undefined
+      ? await sql<{ id: string }>(
+          `update expenses
+           set spent_on = $2, vendor = $3, amount_cents = $4, category = $5, payment_method = $6, notes = $7
+           where id = $1
+           returning id`,
+          [id, spentOn, vendor, amountCents, category, paymentMethod, notes],
+        )
+      : await sql<{ id: string }>(
+          `update expenses
+           set spent_on = $2, vendor = $3, amount_cents = $4, category = $5, payment_method = $6, notes = $7,
+               receipt_mime = $8, receipt_bytes = $9
+           where id = $1
+           returning id`,
+          [id, spentOn, vendor, amountCents, category, paymentMethod, notes, receiptMime, receiptBytes ?? null],
+        );
+  if (rows.length === 0) return { error: "Unknown expense" };
+  refresh();
+  return {};
+}
+
+export async function deleteExpense(id: string): Promise<{ error?: string }> {
+  const denied = await writerError();
+  if (denied) return { error: denied };
+  if (!idPattern.test(id)) return { error: "Unknown expense" };
+  const rows = await sql<{ id: string }>("delete from expenses where id = $1 returning id", [id]);
+  if (rows.length === 0) return { error: "Unknown expense" };
+  refresh();
+  return {};
+}
+
 export async function saveIncome(formData: FormData): Promise<{ error?: string }> {
   const denied = await writerError();
   if (denied) return { error: denied };
@@ -153,6 +269,45 @@ export async function saveIncome(formData: FormData): Promise<{ error?: string }
      values ($1, $2, $3, $4, $5, $6)`,
     [`income-${crypto.randomUUID().slice(0, 8)}`, receivedOn, source, product, amountCents, notes],
   );
+  refresh();
+  return {};
+}
+
+export async function updateIncome(formData: FormData): Promise<{ error?: string }> {
+  const denied = await writerError();
+  if (denied) return { error: denied };
+  const id = String(formData.get("id") ?? "");
+  const receivedOn = parseDay(String(formData.get("receivedOn") ?? ""));
+  const source = String(formData.get("source") ?? "");
+  const product = String(formData.get("product") ?? "").trim();
+  const amountCents = parseAmountCents(String(formData.get("amount") ?? ""));
+  const notes = String(formData.get("notes") ?? "").trim();
+
+  if (!idPattern.test(id)) return { error: "Unknown income" };
+  if (!receivedOn) return { error: "Enter the income date" };
+  if (!incomeSources.has(source)) return { error: "Choose a source" };
+  if (product.length > 40) return { error: "Product is too long" };
+  if (amountCents === null) return { error: "Enter an amount in dollars" };
+  if (notes.length > 500) return { error: "Note is too long" };
+
+  const rows = await sql<{ id: string }>(
+    `update income_entries
+     set received_on = $2, source = $3, product = $4, amount_cents = $5, notes = $6
+     where id = $1
+     returning id`,
+    [id, receivedOn, source, product, amountCents, notes],
+  );
+  if (rows.length === 0) return { error: "Unknown income" };
+  refresh();
+  return {};
+}
+
+export async function deleteIncome(id: string): Promise<{ error?: string }> {
+  const denied = await writerError();
+  if (denied) return { error: denied };
+  if (!idPattern.test(id)) return { error: "Unknown income" };
+  const rows = await sql<{ id: string }>("delete from income_entries where id = $1 returning id", [id]);
+  if (rows.length === 0) return { error: "Unknown income" };
   refresh();
   return {};
 }

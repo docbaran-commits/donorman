@@ -24,7 +24,7 @@ async function RequestsContent() {
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--teal)]">Requests</p>
         <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl text-[var(--navy)]">Feature requests</h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--muted)]">
-          Log each request when it arrives, with the product, where it came from, and its status.
+          Log each request when it arrives, with the product, where it came from, and its status. A saved request can be corrected or removed.
         </p>
       </header>
       <RequestBoard

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { saveFeatureRequest, setFeatureRequestStatus } from "@/lib/actions";
+import { deleteFeatureRequest, saveFeatureRequest, setFeatureRequestStatus, updateFeatureRequest } from "@/lib/actions";
 import { formatDay } from "@/lib/format";
 import type { FeatureRequest, Product } from "@/lib/types";
 
@@ -38,7 +38,7 @@ export function RequestBoard({
         ) : (
           <ul className="grid gap-3">
             {requests.map((request) => (
-              <RequestRow key={request.id} request={request} />
+              <RequestRow key={request.id} request={request} products={products} />
             ))}
           </ul>
         )}
@@ -124,9 +124,11 @@ function RequestForm({ products, today }: { products: Product[]; today: string }
   );
 }
 
-function RequestRow({ request }: { request: FeatureRequest }) {
+function RequestRow({ request, products }: { request: FeatureRequest; products: Product[] }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
+  const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState(false);
 
   return (
     <li className="rounded-[1.4rem] border border-[var(--line)] bg-[var(--card)] p-4">
@@ -163,6 +165,92 @@ function RequestRow({ request }: { request: FeatureRequest }) {
         </label>
       </div>
       {request.notes ? <p className="mt-2 text-sm text-[var(--muted)]">{request.notes}</p> : null}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" onClick={() => setOpen((value) => !value)} className="rounded-full border border-[var(--line)] px-3 py-1.5 text-sm font-semibold text-[var(--navy)]">
+          {open ? "Close" : "Edit"}
+        </button>
+        {confirm ? (
+          <>
+            <button
+              type="button"
+              disabled={pending}
+              className="rounded-full bg-[var(--navy)] px-3 py-1.5 text-sm font-semibold text-white"
+              onClick={() => {
+                setError("");
+                startTransition(async () => {
+                  const result = await deleteFeatureRequest(request.id);
+                  if (result.error) setError(result.error);
+                });
+              }}
+            >
+              Confirm remove
+            </button>
+            <button type="button" onClick={() => setConfirm(false)} className="rounded-full border border-[var(--line)] px-3 py-1.5 text-sm font-semibold text-[var(--navy)]">
+              Cancel
+            </button>
+          </>
+        ) : (
+          <button type="button" onClick={() => setConfirm(true)} className="rounded-full border border-[var(--line)] px-3 py-1.5 text-sm font-semibold text-[var(--navy)]">
+            Remove
+          </button>
+        )}
+      </div>
+      {open ? (
+        <form
+          className="mt-4 grid gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            setError("");
+            startTransition(async () => {
+              const result = await updateFeatureRequest(new FormData(form));
+              if (result.error) {
+                setError(result.error);
+                return;
+              }
+              setOpen(false);
+            });
+          }}
+        >
+          <input type="hidden" name="id" value={request.id} />
+          <label className="grid gap-1 text-sm font-semibold text-[var(--navy)]">
+            Request
+            <input name="title" required maxLength={120} defaultValue={request.title} className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] px-3 py-2 font-normal" />
+          </label>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <label className="grid gap-1 text-sm font-semibold text-[var(--navy)]">
+              Product
+              <select name="productId" defaultValue={request.product_id} className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] px-3 py-2 font-normal">
+                {products.map((product) => (
+                  <option key={product.id} value={product.id}>
+                    {product.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="grid gap-1 text-sm font-semibold text-[var(--navy)]">
+              Source
+              <select name="source" defaultValue={request.source} className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] px-3 py-2 font-normal">
+                <option value="email">Email</option>
+                <option value="app-store">App Store</option>
+                <option value="conversation">Conversation</option>
+                <option value="other">Other</option>
+              </select>
+            </label>
+            <label className="grid gap-1 text-sm font-semibold text-[var(--navy)]">
+              Date
+              <input name="requestedOn" type="date" required defaultValue={request.requested_on} className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] px-3 py-2 font-normal" />
+            </label>
+          </div>
+          <label className="grid gap-1 text-sm font-semibold text-[var(--navy)]">
+            Notes
+            <textarea name="notes" maxLength={500} rows={3} defaultValue={request.notes} className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] px-3 py-2 font-normal" />
+          </label>
+          <button type="submit" disabled={pending} className="justify-self-start rounded-full bg-[var(--navy)] px-4 py-2 text-sm font-semibold text-white">
+            Save request
+          </button>
+        </form>
+      ) : null}
       {error ? <p className="mt-2 text-sm text-[var(--navy)]">{error}</p> : null}
     </li>
   );
