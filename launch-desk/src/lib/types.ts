@@ -52,6 +52,15 @@ export type Expense = {
   has_receipt: boolean;
 };
 
+export type Reminder = {
+  id: string;
+  title: string;
+  due_on: string;
+  repeat_yearly: boolean;
+  remind_days: number;
+  notes: string;
+};
+
 export type PaymentMethod = {
   id: string;
   name: string;

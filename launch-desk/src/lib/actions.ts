@@ -17,6 +17,7 @@ function refresh() {
   revalidatePath("/partners");
   revalidatePath("/money");
   revalidatePath("/requests");
+  revalidatePath("/reminders");
 }
 
 const requestSources = new Set(["email", "app-store", "conversation", "other"]);
@@ -454,4 +455,63 @@ export async function saveChecklistNote(id: string, note: string) {
     throw new Error("Unknown checklist item");
   }
   refresh();
+}
+
+function reminderFields(formData: FormData): { title: string; dueOn: string; repeatYearly: boolean; remindDays: number; notes: string } | { error: string } {
+  const title = String(formData.get("title") ?? "").trim();
+  const dueOn = parseDay(String(formData.get("dueOn") ?? ""));
+  const repeatYearly = String(formData.get("repeatYearly") ?? "") === "yes";
+  const remindDays = Number(String(formData.get("remindDays") ?? ""));
+  const notes = String(formData.get("notes") ?? "").trim();
+
+  if (title.length < 1 || title.length > 120) return { error: "Enter the reminder" };
+  if (!dueOn) return { error: "Enter the date" };
+  if (!Number.isInteger(remindDays) || remindDays < 0 || remindDays > 60) return { error: "Remind between 0 and 60 days before" };
+  if (notes.length > 500) return { error: "Note is too long" };
+  return { title, dueOn, repeatYearly, remindDays, notes };
+}
+
+export async function saveReminder(formData: FormData): Promise<{ error?: string }> {
+  const denied = await writerError();
+  if (denied) return { error: denied };
+  const fields = reminderFields(formData);
+  if ("error" in fields) return fields;
+
+  await sql(
+    `insert into reminders (id, title, due_on, repeat_yearly, remind_days, notes)
+     values ($1, $2, $3, $4, $5, $6)`,
+    [`reminder-${crypto.randomUUID().slice(0, 8)}`, fields.title, fields.dueOn, fields.repeatYearly, fields.remindDays, fields.notes],
+  );
+  refresh();
+  return {};
+}
+
+export async function updateReminder(formData: FormData): Promise<{ error?: string }> {
+  const denied = await writerError();
+  if (denied) return { error: denied };
+  const id = String(formData.get("id") ?? "");
+  if (!idPattern.test(id)) return { error: "Unknown reminder" };
+  const fields = reminderFields(formData);
+  if ("error" in fields) return fields;
+
+  const rows = await sql<{ id: string }>(
+    `update reminders
+     set title = $2, due_on = $3, repeat_yearly = $4, remind_days = $5, notes = $6, updated_at = now()
+     where id = $1
+     returning id`,
+    [id, fields.title, fields.dueOn, fields.repeatYearly, fields.remindDays, fields.notes],
+  );
+  if (rows.length === 0) return { error: "Unknown reminder" };
+  refresh();
+  return {};
+}
+
+export async function deleteReminder(id: string): Promise<{ error?: string }> {
+  const denied = await writerError();
+  if (denied) return { error: denied };
+  if (!idPattern.test(id)) return { error: "Unknown reminder" };
+  const rows = await sql<{ id: string }>("delete from reminders where id = $1 returning id", [id]);
+  if (rows.length === 0) return { error: "Unknown reminder" };
+  refresh();
+  return {};
 }

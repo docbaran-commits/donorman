@@ -1,5 +1,5 @@
 import { sql } from "@/lib/db";
-import type { ChecklistItem, Expense, FeatureRequest, IncomeEntry, Partner, PaymentMethod, Product, ProductProgress, WorkItem } from "@/lib/types";
+import type { ChecklistItem, Expense, FeatureRequest, IncomeEntry, Partner, PaymentMethod, Product, ProductProgress, Reminder, WorkItem } from "@/lib/types";
 
 export async function getProducts(): Promise<Product[]> {
   return sql<Product>("select * from products order by sort_order");
@@ -25,6 +25,24 @@ export async function getWork(productId?: string): Promise<WorkItem[]> {
     return sql<WorkItem>("select * from work_items where product_id = $1 order by sort_order", [productId]);
   }
   return sql<WorkItem>("select * from work_items order by sort_order");
+}
+
+export async function getReminders(): Promise<Reminder[]> {
+  return sql<Reminder>(
+    `select id, title, to_char(due_on, 'YYYY-MM-DD') as due_on, repeat_yearly, remind_days, notes
+     from reminders
+     order by due_on, title`,
+  );
+}
+
+export async function getReminder(id: string): Promise<Reminder | null> {
+  const rows = await sql<Reminder>(
+    `select id, title, to_char(due_on, 'YYYY-MM-DD') as due_on, repeat_yearly, remind_days, notes
+     from reminders
+     where id = $1`,
+    [id],
+  );
+  return rows[0] ?? null;
 }
 
 export async function getPaymentMethods(): Promise<PaymentMethod[]> {

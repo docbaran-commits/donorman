@@ -26,6 +26,11 @@ const areas = [
     label: "Requests",
     detail: "Feature requests, with product, source, and status.",
   },
+  {
+    href: "/reminders",
+    label: "Reminders",
+    detail: "Filing dates you can add to iPhone Calendar.",
+  },
 ];
 
 export default function HomePage() {

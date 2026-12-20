@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, House, Landmark, MessageSquarePlus, Wallet } from "lucide-react";
+import { Bell, ClipboardList, House, Landmark, MessageSquarePlus, Wallet } from "lucide-react";
 
 const links = [
   { href: "/", label: "Home", icon: House },
@@ -10,6 +10,7 @@ const links = [
   { href: "/partners", label: "Partners", icon: Landmark },
   { href: "/money", label: "Money", icon: Wallet },
   { href: "/requests", label: "Requests", icon: MessageSquarePlus },
+  { href: "/reminders", label: "Reminders", icon: Bell },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -50,7 +51,7 @@ export function PrimaryNav({ variant }: { variant: "header" | "bottom" }) {
       className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--line)] bg-[var(--card)]/95 px-2 py-2 backdrop-blur lg:hidden"
       aria-label="Primary"
     >
-      <div className="mx-auto grid max-w-5xl grid-cols-5 gap-1">
+      <div className="mx-auto grid max-w-5xl grid-cols-6 gap-1">
         {links.map((link) => {
           const Icon = link.icon;
           const active = isActive(pathname, link.href);
