@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+:root {
+  --navy: #011752;
+  --navy-soft: #0a2a6e;
+  --teal: #0f766e;
+  --ink: #0f172a;
+  --muted: #475569;
+  --line: #e2e8f0;
+  --bg: #f4f7fb;
+  --card: #ffffff;
+  --soon: #1d4ed8;
+  --ready: #047857;
+  --warn: #9a3412;
+}
+
+@theme inline {
+  --font-sans: var(--font-sans);
+  --font-display: var(--font-display);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(900px 420px at 100% -10%, rgba(15, 118, 110, 0.1), transparent 55%),
+    radial-gradient(700px 360px at 0% 0%, rgba(1, 23, 82, 0.08), transparent 50%),
+    var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans), "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
