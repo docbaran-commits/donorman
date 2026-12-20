@@ -98,10 +98,10 @@ export function PersonPanel({
       */}
       <div className="panel-body flex min-h-0 flex-1 flex-col gap-2 px-2.5 py-2.5 landscape:gap-1.5 landscape:py-1.5">
         <div className="flex shrink-0 items-center gap-2">
-          <h2 className={cn("min-w-0 flex-1 truncate text-[1.05rem] font-bold tracking-tight landscape:text-[0.95rem]", ink)}>
+          <h2 className={cn("min-w-0 flex-1 truncate text-[1.15rem] font-bold tracking-tight landscape:text-[1.05rem]", ink)}>
             {title}
           </h2>
-          <label className="flex items-center gap-1 text-[0.85rem] font-semibold text-stone-600">
+          <label className="flex items-center gap-1 text-[1.08rem] font-semibold text-stone-600">
             Age
             <TinyNumber
               id={`${title}-age`}
@@ -110,7 +110,7 @@ export function PersonPanel({
               step={1}
               value={age}
               onChange={(ageYears) => patch({ ageYears: Math.round(ageYears) })}
-              className="w-12"
+              className="metric-entry-input h-9 w-12"
               selectOnFocus
             />
           </label>
@@ -134,7 +134,7 @@ export function PersonPanel({
                 )}
               >
                 <Icon className="size-4 shrink-0" />
-                <span className="text-[0.8rem] font-bold leading-none tracking-wide">{short}</span>
+                <span className="text-[0.95rem] font-bold leading-none tracking-wide">{short}</span>
               </button>
             ))}
           </div>
