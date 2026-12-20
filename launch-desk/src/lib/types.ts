@@ -61,6 +61,17 @@ export type IncomeEntry = {
   notes: string;
 };
 
+export type FeatureRequest = {
+  id: string;
+  title: string;
+  product_id: string;
+  product_name: string;
+  source: string;
+  status: string;
+  notes: string;
+  requested_on: string;
+};
+
 export type Partner = {
   id: string;
   name: string;

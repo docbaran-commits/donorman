@@ -14,6 +14,47 @@ function refresh() {
   revalidatePath("/products", "layout");
   revalidatePath("/partners");
   revalidatePath("/money");
+  revalidatePath("/requests");
+}
+
+const requestSources = new Set(["email", "app-store", "conversation", "other"]);
+const requestStatuses = new Set(["new", "planned", "done", "declined"]);
+
+export async function saveFeatureRequest(formData: FormData): Promise<{ error?: string }> {
+  const title = String(formData.get("title") ?? "").trim();
+  const productId = String(formData.get("productId") ?? "").trim();
+  const source = String(formData.get("source") ?? "");
+  const requestedOn = parseDay(String(formData.get("requestedOn") ?? ""));
+  const notes = String(formData.get("notes") ?? "").trim();
+
+  if (title.length < 1 || title.length > 120) return { error: "Enter the request" };
+  if (!idPattern.test(productId)) return { error: "Choose a product" };
+  if (!requestSources.has(source)) return { error: "Choose a source" };
+  if (!requestedOn) return { error: "Enter the date" };
+  if (notes.length > 500) return { error: "Note is too long" };
+
+  const products = await sql<{ id: string }>("select id from products where id = $1", [productId]);
+  if (products.length === 0) return { error: "Choose a product" };
+
+  await sql(
+    `insert into feature_requests (id, title, product_id, source, status, notes, requested_on)
+     values ($1, $2, $3, $4, 'new', $5, $6)`,
+    [`request-${crypto.randomUUID().slice(0, 8)}`, title, productId, source, notes, requestedOn],
+  );
+  refresh();
+  return {};
+}
+
+export async function setFeatureRequestStatus(id: string, status: string): Promise<{ error?: string }> {
+  if (!idPattern.test(id)) return { error: "Unknown request" };
+  if (!requestStatuses.has(status)) return { error: "Choose a status" };
+  const rows = await sql<{ id: string }>(
+    "update feature_requests set status = $2, updated_at = now() where id = $1 returning id",
+    [id, status],
+  );
+  if (rows.length === 0) return { error: "Unknown request" };
+  refresh();
+  return {};
 }
 
 const expenseCategories = new Set(["hosting", "domains", "email", "apple", "software", "equipment", "other"]);

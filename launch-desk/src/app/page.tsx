@@ -22,7 +22,7 @@ const areas = [
   {
     href: "/requests",
     label: "Requests",
-    detail: "Feature requests, logged when they arrive.",
+    detail: "Feature requests, with product, source, and status.",
   },
 ];
 

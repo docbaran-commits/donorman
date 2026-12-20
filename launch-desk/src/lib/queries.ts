@@ -1,5 +1,5 @@
 import { sql } from "@/lib/db";
-import type { ChecklistItem, Expense, IncomeEntry, Partner, Product, ProductProgress, WorkItem } from "@/lib/types";
+import type { ChecklistItem, Expense, FeatureRequest, IncomeEntry, Partner, Product, ProductProgress, WorkItem } from "@/lib/types";
 
 export async function getProducts(): Promise<Product[]> {
   return sql<Product>("select * from products order by sort_order");
@@ -143,6 +143,19 @@ export async function getPartners(): Promise<Partner[]> {
             status, notes, sort_order, updated_at
      from partners
      order by sort_order, name`,
+  );
+}
+
+export async function getFeatureRequests(): Promise<FeatureRequest[]> {
+  return sql<FeatureRequest>(
+    `select r.id, r.title, r.product_id, p.name as product_name, r.source, r.status, r.notes,
+            to_char(r.requested_on, 'YYYY-MM-DD') as requested_on
+     from feature_requests r
+     join products p on p.id = r.product_id
+     order by
+       case r.status when 'new' then 0 when 'planned' then 1 when 'done' then 2 else 3 end,
+       r.requested_on desc,
+       r.created_at desc`,
   );
 }
 
