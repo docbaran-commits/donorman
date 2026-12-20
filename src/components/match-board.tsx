@@ -48,7 +48,7 @@ function ShareIcon({ className }: { className?: string }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={2}
+      strokeWidth={2.4}
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}
@@ -65,7 +65,7 @@ function FormulaIcon({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center justify-center text-[0.82rem] font-bold italic leading-none tracking-tight",
+        "inline-flex items-center justify-center text-[0.95rem] font-bold italic leading-none tracking-tight text-stone-950",
         className
       )}
       aria-hidden="true"
@@ -340,17 +340,10 @@ export function MatchBoard() {
             {tab === "calculator" && match ? (
               <div className="flex flex-col items-center gap-0.5" aria-live="polite">
                 <div className="flex items-baseline justify-center gap-1.5">
-                  <p
-                    className={cn(
-                      "text-[1.6rem] font-bold leading-none tabular-nums",
-                      band === "ok" && "text-emerald-700",
-                      band === "caution" && "text-amber-500",
-                      band === "severe" && "text-red-600"
-                    )}
-                  >
+                  <p className="text-[1.6rem] font-bold leading-none tabular-nums text-stone-950">
                     {formatRatio(match.phmRatio)}
                   </p>
-                  <p className="text-[0.72rem] font-semibold tracking-wide text-stone-500 uppercase">
+                  <p className="text-[0.78rem] font-bold tracking-wide text-stone-950 uppercase">
                     PHM ratio
                   </p>
                 </div>
@@ -373,7 +366,7 @@ export function MatchBoard() {
                   type="button"
                   aria-label="View formulas"
                   onClick={() => setTab("formulas")}
-                  className="formulas-nav-btn flex size-9 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-900/8 hover:text-stone-800 transition-colors"
+                  className="formulas-nav-btn flex size-9 items-center justify-center rounded-lg text-stone-950 hover:bg-stone-900/8 transition-colors"
                 >
                   <FormulaIcon className="h-5 px-0.5" />
                 </button>
@@ -384,7 +377,7 @@ export function MatchBoard() {
                 data-share-hide="true"
                 disabled={sharing}
                 onClick={handleShare}
-                className="flex size-9 items-center justify-center rounded-lg text-stone-500 hover:bg-stone-900/8 hover:text-stone-800 transition-colors disabled:opacity-50"
+                className="flex size-9 items-center justify-center rounded-lg text-stone-950 hover:bg-stone-900/8 transition-colors disabled:opacity-50"
               >
                 <ShareIcon className="size-5" />
               </button>
@@ -410,7 +403,7 @@ export function MatchBoard() {
                   aria-hidden="true"
                 />
               </div>
-              <div className="flex items-center justify-between text-[0.75rem] font-medium text-stone-600">
+              <div className="flex items-center justify-between text-[0.88rem] font-bold text-stone-950">
                 <span>{formatPercent(match.phmPercentDifference)}</span>
                 <span
                   className={cn(
