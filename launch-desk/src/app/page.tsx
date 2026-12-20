@@ -14,7 +14,7 @@ const areas = [
   {
     href: "/partners",
     label: "Partners",
-    detail: "Site links, renewal dates, and 1Password item links.",
+    detail: "Site links, renewals, and whether each site answers.",
   },
   {
     href: "/money",
