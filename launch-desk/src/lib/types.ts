@@ -41,6 +41,26 @@ export type ProductProgress = Product & {
   total_count: number;
 };
 
+export type Expense = {
+  id: string;
+  spent_on: string;
+  vendor: string;
+  amount_cents: number;
+  category: string;
+  payment_method: string;
+  notes: string;
+  has_receipt: boolean;
+};
+
+export type IncomeEntry = {
+  id: string;
+  received_on: string;
+  source: string;
+  product: string;
+  amount_cents: number;
+  notes: string;
+};
+
 export type Partner = {
   id: string;
   name: string;

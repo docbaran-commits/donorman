@@ -2,7 +2,7 @@
 
 Private web app and installable PWA for Baran Software.
 
-Phase 1 is the shell: Home, Launch, Partners, Money, and Requests. Phase 2 is the partner directory: site links, renewal dates, notes, and private 1Password item links. Passwords stay in 1Password and are never shown here. Later phases add money and feature-request capture.
+Phase 1 is the shell. Phase 2 is the partner directory, with private 1Password item links and no stored passwords. Phase 3 records income and expenses, including a receipt photo or PDF. Monthly totals and feature-request capture come later.
 
 ## Run
 

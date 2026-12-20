@@ -17,7 +17,7 @@ const areas = [
   {
     href: "/money",
     label: "Money",
-    detail: "Income, expenses, receipts, and a simple monthly total.",
+    detail: "Record income, expenses, and receipt photos.",
   },
   {
     href: "/requests",

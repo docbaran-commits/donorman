@@ -13,6 +13,79 @@ function refresh() {
   revalidatePath("/work");
   revalidatePath("/products", "layout");
   revalidatePath("/partners");
+  revalidatePath("/money");
+}
+
+const expenseCategories = new Set(["hosting", "domains", "email", "apple", "software", "equipment", "other"]);
+const incomeSources = new Set(["app-store", "other"]);
+const receiptTypes = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
+
+function parseAmountCents(value: string): number | null {
+  const trimmed = value.trim();
+  if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return null;
+  const cents = Math.round(Number(trimmed) * 100);
+  if (!Number.isFinite(cents) || cents <= 0 || cents > 100_000_000) return null;
+  return cents;
+}
+
+function parseDay(value: string): string | null {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+}
+
+export async function saveExpense(formData: FormData): Promise<{ error?: string }> {
+  const spentOn = parseDay(String(formData.get("spentOn") ?? ""));
+  const vendor = String(formData.get("vendor") ?? "").trim();
+  const amountCents = parseAmountCents(String(formData.get("amount") ?? ""));
+  const category = String(formData.get("category") ?? "");
+  const paymentMethod = String(formData.get("paymentMethod") ?? "").trim();
+  const notes = String(formData.get("notes") ?? "").trim();
+  const receipt = formData.get("receipt");
+
+  if (!spentOn) return { error: "Enter the expense date" };
+  if (vendor.length < 1 || vendor.length > 80) return { error: "Enter a vendor" };
+  if (amountCents === null) return { error: "Enter an amount in dollars" };
+  if (!expenseCategories.has(category)) return { error: "Choose a category" };
+  if (paymentMethod.length > 40) return { error: "Payment method is too long" };
+  if (notes.length > 500) return { error: "Note is too long" };
+
+  let receiptMime: string | null = null;
+  let receiptBytes: Buffer | null = null;
+  if (receipt instanceof File && receipt.size > 0) {
+    if (!receiptTypes.has(receipt.type)) return { error: "Receipt must be a JPEG, PNG, WebP, or PDF" };
+    if (receipt.size > 3_500_000) return { error: "Receipt must be under 3.5 MB" };
+    receiptMime = receipt.type;
+    receiptBytes = Buffer.from(await receipt.arrayBuffer());
+  }
+
+  await sql(
+    `insert into expenses (id, spent_on, vendor, amount_cents, category, payment_method, notes, receipt_mime, receipt_bytes)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    [`expense-${crypto.randomUUID().slice(0, 8)}`, spentOn, vendor, amountCents, category, paymentMethod, notes, receiptMime, receiptBytes],
+  );
+  refresh();
+  return {};
+}
+
+export async function saveIncome(formData: FormData): Promise<{ error?: string }> {
+  const receivedOn = parseDay(String(formData.get("receivedOn") ?? ""));
+  const source = String(formData.get("source") ?? "");
+  const product = String(formData.get("product") ?? "").trim();
+  const amountCents = parseAmountCents(String(formData.get("amount") ?? ""));
+  const notes = String(formData.get("notes") ?? "").trim();
+
+  if (!receivedOn) return { error: "Enter the income date" };
+  if (!incomeSources.has(source)) return { error: "Choose a source" };
+  if (product.length > 40) return { error: "Product is too long" };
+  if (amountCents === null) return { error: "Enter an amount in dollars" };
+  if (notes.length > 500) return { error: "Note is too long" };
+
+  await sql(
+    `insert into income_entries (id, received_on, source, product, amount_cents, notes)
+     values ($1, $2, $3, $4, $5, $6)`,
+    [`income-${crypto.randomUUID().slice(0, 8)}`, receivedOn, source, product, amountCents, notes],
+  );
+  refresh();
+  return {};
 }
 
 export type PartnerInput = {

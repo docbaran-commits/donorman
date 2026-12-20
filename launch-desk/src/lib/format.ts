@@ -8,6 +8,10 @@ export function formatDay(value: string | Date): string {
   return `${months[monthIndex]} ${Number(day)}, ${year}`;
 }
 
+export function formatUsd(cents: number): string {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
+}
+
 export function percent(done: number, total: number): number {
   if (total === 0) return 0;
   return Math.round((done / total) * 100);
