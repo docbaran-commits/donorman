@@ -1,4 +1,4 @@
-const CACHE = "baran-business-v1";
+const CACHE = "baran-dashboard-v1";
 const PRECACHE = ["/", "/launch", "/partners", "/money", "/requests", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {

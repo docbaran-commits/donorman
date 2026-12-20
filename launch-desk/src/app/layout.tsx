@@ -16,13 +16,16 @@ const display = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "Baran Software",
-  description: "Business system for launches, partners, money, and feature requests.",
-  applicationName: "Baran Software",
+  title: "Baran Dashboard",
+  description: "Baran Dashboard for launches, partners, money, and feature requests.",
+  applicationName: "Baran Dashboard",
   appleWebApp: {
     capable: true,
-    title: "Baran",
+    title: "Baran Dashboard",
     statusBarStyle: "default",
+  },
+  icons: {
+    apple: "/apple-touch-icon.png",
   },
 };
 

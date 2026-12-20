@@ -1,4 +1,4 @@
-# Baran Software business system
+# Baran Dashboard
 
 Private web app and installable PWA for Baran Software.
 
@@ -12,3 +12,5 @@ npm run dev
 ```
 
 Open [http://127.0.0.1:43147](http://127.0.0.1:43147).
+
+On iPhone: open in Safari, tap Share, then Add to Home Screen.

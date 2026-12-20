@@ -2,12 +2,14 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Baran Software",
-    short_name: "Baran",
-    description: "Business system for Baran Software launches, partners, money, and feature requests.",
+    name: "Baran Dashboard",
+    short_name: "Dashboard",
+    description: "Baran Dashboard for launches, partners, money, and feature requests.",
+    id: "/",
     start_url: "/",
     scope: "/",
     display: "standalone",
+    display_override: ["standalone", "minimal-ui"],
     background_color: "#f3efe6",
     theme_color: "#f3efe6",
     lang: "en",

@@ -17,7 +17,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               Baran Software
             </span>
             <span className="block font-[family-name:var(--font-display)] text-xl leading-none text-[var(--navy)]">
-              Business
+              Dashboard
             </span>
           </span>
         </Link>

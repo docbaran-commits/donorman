@@ -42,10 +42,13 @@ async function HomeContent() {
   return (
     <div className="grid gap-5">
       <section className="rounded-[1.75rem] border border-[var(--line)] bg-[var(--card)] px-5 py-6 sm:px-7">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--teal)]">Baran Software</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--teal)]">Baran Dashboard</p>
         <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl leading-tight text-[var(--navy)] sm:text-4xl">
           The business, in one place.
         </h1>
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--muted)]">
+          On iPhone, open this page in Safari, tap Share, then Add to Home Screen.
+        </p>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--muted)]">
           {openCount} launch items are still open. {work.length} pull requests are waiting. Partner logins will stay in 1Password.
         </p>
