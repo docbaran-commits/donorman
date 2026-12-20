@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { deleteExpense, deleteIncome, updateExpense, updateIncome } from "@/lib/actions";
 import { formatDay, formatUsd } from "@/lib/format";
-import type { Expense, IncomeEntry } from "@/lib/types";
+import type { Expense, IncomeEntry, PaymentMethod } from "@/lib/types";
 
 const categoryLabels: Record<string, string> = {
   hosting: "Hosting",
@@ -15,7 +15,15 @@ const categoryLabels: Record<string, string> = {
   other: "Other",
 };
 
-export function MoneyLists({ expenses, income }: { expenses: Expense[]; income: IncomeEntry[] }) {
+export function MoneyLists({
+  expenses,
+  income,
+  methods,
+}: {
+  expenses: Expense[];
+  income: IncomeEntry[];
+  methods: PaymentMethod[];
+}) {
   return (
     <>
       <section className="grid gap-3">
@@ -25,7 +33,7 @@ export function MoneyLists({ expenses, income }: { expenses: Expense[]; income: 
         ) : (
           <ul className="grid gap-3">
             {expenses.map((expense) => (
-              <ExpenseRow key={expense.id} expense={expense} />
+              <ExpenseRow key={expense.id} expense={expense} methods={methods} />
             ))}
           </ul>
         )}
@@ -47,7 +55,11 @@ export function MoneyLists({ expenses, income }: { expenses: Expense[]; income: 
   );
 }
 
-function ExpenseRow({ expense }: { expense: Expense }) {
+function ExpenseRow({ expense, methods }: { expense: Expense; methods: PaymentMethod[] }) {
+  const methodNames = methods.map((method) => method.name);
+  const choices = expense.payment_method && !methodNames.includes(expense.payment_method)
+    ? [expense.payment_method, ...methodNames]
+    : methodNames;
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -134,7 +146,17 @@ function ExpenseRow({ expense }: { expense: Expense }) {
               <option value="other">Other</option>
             </select>
           </label>
-          <Field label="Payment method" name="paymentMethod" defaultValue={expense.payment_method} />
+          <label className="grid gap-1 text-sm font-semibold text-[var(--navy)]">
+            Paid with
+            <select name="paymentMethod" required defaultValue={expense.payment_method} className="rounded-2xl border border-[var(--line)] bg-[var(--paper)] px-3 py-2 font-normal">
+              {expense.payment_method === "" ? <option value="">Choose a card, Zelle, or ACH / wire</option> : null}
+              {choices.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className="grid gap-1 text-sm font-semibold text-[var(--navy)]">
             Replace receipt
             <input name="receipt" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="text-sm font-normal" />

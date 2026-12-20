@@ -135,6 +135,42 @@ function parseDay(value: string): string | null {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
 }
 
+async function paymentMethodAllowed(name: string, existing = ""): Promise<boolean> {
+  if (name.length < 1 || name.length > 40) return false;
+  if (existing !== "" && name === existing) return true;
+  const rows = await sql<{ id: string }>("select id from payment_methods where name = $1", [name]);
+  return rows.length > 0;
+}
+
+export async function savePaymentMethod(formData: FormData): Promise<{ error?: string }> {
+  const denied = await writerError();
+  if (denied) return { error: denied };
+  const name = String(formData.get("name") ?? "").trim().replace(/\s+/g, " ");
+  if (name.length < 1 || name.length > 40) return { error: "Enter a card name" };
+  if (/\d{12,}/.test(name.replace(/[\s-]/g, ""))) return { error: "Use a card name, not the card number" };
+
+  const existing = await sql<{ id: string }>("select id from payment_methods where lower(name) = lower($1)", [name]);
+  if (existing.length > 0) return { error: "That payment method is already saved" };
+
+  await sql(
+    `insert into payment_methods (id, name, kind, sort_order)
+     values ($1, $2, 'card', (select coalesce(max(sort_order), 0) + 1 from payment_methods))`,
+    [`card-${crypto.randomUUID().slice(0, 8)}`, name],
+  );
+  refresh();
+  return {};
+}
+
+export async function deletePaymentMethod(id: string): Promise<{ error?: string }> {
+  const denied = await writerError();
+  if (denied) return { error: denied };
+  if (!idPattern.test(id)) return { error: "Unknown payment method" };
+  const rows = await sql<{ id: string }>("delete from payment_methods where id = $1 returning id", [id]);
+  if (rows.length === 0) return { error: "Unknown payment method" };
+  refresh();
+  return {};
+}
+
 export async function saveExpense(formData: FormData): Promise<{ error?: string }> {
   const denied = await writerError();
   if (denied) return { error: denied };
@@ -150,7 +186,7 @@ export async function saveExpense(formData: FormData): Promise<{ error?: string 
   if (vendor.length < 1 || vendor.length > 80) return { error: "Enter a vendor" };
   if (amountCents === null) return { error: "Enter an amount in dollars" };
   if (!expenseCategories.has(category)) return { error: "Choose a category" };
-  if (paymentMethod.length > 40) return { error: "Payment method is too long" };
+  if (!(await paymentMethodAllowed(paymentMethod))) return { error: "Choose a credit card, Zelle, or ACH / wire" };
   if (notes.length > 500) return { error: "Note is too long" };
 
   let receiptMime: string | null = null;
@@ -193,7 +229,11 @@ export async function updateExpense(formData: FormData): Promise<{ error?: strin
   if (vendor.length < 1 || vendor.length > 80) return { error: "Enter a vendor" };
   if (amountCents === null) return { error: "Enter an amount in dollars" };
   if (!expenseCategories.has(category)) return { error: "Choose a category" };
-  if (paymentMethod.length > 40) return { error: "Payment method is too long" };
+  const existingMethod = await sql<{ payment_method: string }>("select payment_method from expenses where id = $1", [id]);
+  if (existingMethod.length === 0) return { error: "Unknown expense" };
+  if (!(await paymentMethodAllowed(paymentMethod, existingMethod[0]?.payment_method ?? ""))) {
+    return { error: "Choose a credit card, Zelle, or ACH / wire" };
+  }
   if (notes.length > 500) return { error: "Note is too long" };
 
   const existingBytes = await getExpenseReceiptSize(id);

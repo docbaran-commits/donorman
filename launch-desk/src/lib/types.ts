@@ -52,6 +52,12 @@ export type Expense = {
   has_receipt: boolean;
 };
 
+export type PaymentMethod = {
+  id: string;
+  name: string;
+  kind: string;
+};
+
 export type IncomeEntry = {
   id: string;
   received_on: string;

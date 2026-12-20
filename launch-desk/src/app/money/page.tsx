@@ -4,7 +4,7 @@ import { MoneyForms } from "@/components/money-forms";
 import { MoneyLists } from "@/components/money-lists";
 import { formatDay, formatUsd } from "@/lib/format";
 import { SignInRequired } from "@/components/sign-in-required";
-import { getBooks, getExpenses, getIncome, parseBooksPeriod } from "@/lib/queries";
+import { getBooks, getExpenses, getIncome, getPaymentMethods, parseBooksPeriod } from "@/lib/queries";
 import { currentViewer } from "@/lib/viewer";
 
 const categoryLabels: Record<string, string> = {
@@ -32,7 +32,12 @@ async function MoneyContent({ searchParams }: { searchParams: Promise<{ period?:
   const requested = params.period?.trim() ?? "";
   const periodValid = requested === "" || /^\d{4}$/.test(requested) || /^\d{4}-\d{2}$/.test(requested);
   const period = parseBooksPeriod(periodValid ? requested : undefined, "2026-12");
-  const [expenses, income, books] = await Promise.all([getExpenses(), getIncome(), getBooks(period)]);
+  const [expenses, income, books, methods] = await Promise.all([
+    getExpenses(),
+    getIncome(),
+    getBooks(period),
+    getPaymentMethods(),
+  ]);
 
   return (
     <div className="grid gap-5">
@@ -40,7 +45,7 @@ async function MoneyContent({ searchParams }: { searchParams: Promise<{ period?:
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--teal)]">Money</p>
         <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl text-[var(--navy)]">Income and expenses</h1>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-[var(--muted)]">
-          Record money in and money out. An expense can include a receipt photo or PDF. A saved entry can be corrected or removed. The books below are cash basis, in dollars.
+          Record money in and money out. Choose the card, Zelle, or ACH / wire used to pay. An expense can include a receipt photo or PDF. A saved entry can be corrected or removed. The books below are cash basis, in dollars.
         </p>
       </header>
 
@@ -108,9 +113,9 @@ async function MoneyContent({ searchParams }: { searchParams: Promise<{ period?:
         </ul>
       </section>
 
-      <MoneyForms />
+      <MoneyForms methods={methods} />
 
-      <MoneyLists expenses={expenses} income={income} />
+      <MoneyLists expenses={expenses} income={income} methods={methods} />
     </div>
   );
 }
