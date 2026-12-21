@@ -1,5 +1,5 @@
 import { sql } from "@/lib/db";
-import type { ChecklistItem, Product, ProductProgress, WorkItem } from "@/lib/types";
+import type { ChecklistItem, Partner, Product, ProductProgress, WorkItem } from "@/lib/types";
 
 export async function getProducts(): Promise<Product[]> {
   return sql<Product>("select * from products order by sort_order");
@@ -25,6 +25,16 @@ export async function getWork(productId?: string): Promise<WorkItem[]> {
     return sql<WorkItem>("select * from work_items where product_id = $1 order by sort_order", [productId]);
   }
   return sql<WorkItem>("select * from work_items order by sort_order");
+}
+
+export async function getPartners(): Promise<Partner[]> {
+  return sql<Partner>(
+    `select id, name, purpose, site_url, one_password_url, owner,
+            to_char(renewal_on, 'YYYY-MM-DD') as renewal_on,
+            status, notes, sort_order, updated_at
+     from partners
+     order by sort_order, name`,
+  );
 }
 
 export async function getProgress(): Promise<ProductProgress[]> {

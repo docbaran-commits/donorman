@@ -12,7 +12,7 @@ const areas = [
   {
     href: "/partners",
     label: "Partners",
-    detail: "Cloudflare Pages, Porkbun, Zoho Mail, and the other accounts.",
+    detail: "Site links, renewal dates, and 1Password item links.",
   },
   {
     href: "/money",
