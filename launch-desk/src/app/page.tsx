@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
+import { SignInRequired } from "@/components/sign-in-required";
 import { getChecklist, getWork } from "@/lib/queries";
+import { currentViewer } from "@/lib/viewer";
 
 const areas = [
   {
@@ -12,17 +14,22 @@ const areas = [
   {
     href: "/partners",
     label: "Partners",
-    detail: "Site links, renewal dates, and 1Password item links.",
+    detail: "Site links, renewals, and whether each site answers.",
   },
   {
     href: "/money",
     label: "Money",
-    detail: "Income, expenses, receipts, and a simple monthly total.",
+    detail: "Income, expenses, receipts, and monthly totals.",
   },
   {
     href: "/requests",
     label: "Requests",
-    detail: "Feature requests, logged when they arrive.",
+    detail: "Feature requests, with product, source, and status.",
+  },
+  {
+    href: "/reminders",
+    label: "Reminders",
+    detail: "Filing dates you can add to iPhone Calendar.",
   },
 ];
 
@@ -36,6 +43,7 @@ export default function HomePage() {
 
 async function HomeContent() {
   await connection();
+  if (!(await currentViewer())) return <SignInRequired />;
   const [checklist, work] = await Promise.all([getChecklist(), getWork()]);
   const openCount = checklist.filter((item) => !item.done).length;
 

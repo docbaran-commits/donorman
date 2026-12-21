@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { savePartner } from "@/lib/actions";
 import { formatDay } from "@/lib/format";
+import type { SiteCheck } from "@/lib/site-check";
 import type { Partner } from "@/lib/types";
 
 function renewalValue(value: Partner["renewal_on"]) {
@@ -10,7 +11,15 @@ function renewalValue(value: Partner["renewal_on"]) {
   return typeof value === "string" ? value.slice(0, 10) : value.toISOString().slice(0, 10);
 }
 
-export function PartnerCard({ partner }: { partner?: Partner }) {
+export function PartnerCard({
+  partner,
+  siteCheck,
+  renewalNotice,
+}: {
+  partner?: Partner;
+  siteCheck?: SiteCheck;
+  renewalNotice?: string | null;
+}) {
   const [open, setOpen] = useState(!partner);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
@@ -25,6 +34,12 @@ export function PartnerCard({ partner }: { partner?: Partner }) {
               <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--teal)]">{partner.status}</p>
               <h2 className="mt-1 text-lg font-semibold text-[var(--navy)]">{partner.name}</h2>
               <p className="mt-1 text-sm leading-6 text-[var(--muted)]">{partner.purpose}</p>
+              {siteCheck ? (
+                <p className={`mt-2 text-sm font-semibold ${siteCheck.tone === "ok" ? "text-[var(--teal)]" : "text-[var(--navy)]"}`}>
+                  {siteCheck.label}
+                </p>
+              ) : null}
+              {renewalNotice ? <p className="mt-1 text-sm font-semibold text-[var(--navy)]">{renewalNotice}</p> : null}
             </div>
             <button
               type="button"
