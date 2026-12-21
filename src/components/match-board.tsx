@@ -30,6 +30,7 @@ const defaultRecipient: PersonDraft = {
   weightKg: 70,
   heightUnit: "ftin",
   weightUnit: "kg",
+  label: "",
 }
 
 const defaultDonor: PersonDraft = {
@@ -39,6 +40,7 @@ const defaultDonor: PersonDraft = {
   weightKg: 70,
   heightUnit: "ftin",
   weightUnit: "kg",
+  label: "",
 }
 
 type Tab = "calculator" | "formulas"

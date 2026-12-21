@@ -136,11 +136,35 @@ export function TileDeck({
       data-panel={accent}
       className="tile-deck flex min-h-0 flex-col overflow-hidden"
     >
-      <div className="mb-1 flex shrink-0 items-center justify-between gap-2 px-0.5">
-        <p className="text-[0.72rem] font-bold uppercase tracking-wide text-stone-500">
+      <div className="mb-1 flex shrink-0 items-center gap-1.5 px-0.5">
+        <p className="shrink-0 text-[0.72rem] font-bold uppercase tracking-wide text-stone-500">
           {label} {TILE_LETTERS[index]}
         </p>
-        <div className="flex items-center gap-1" role="tablist" aria-label={`${label} tiles`}>
+        <input
+          id={`${label}-${TILE_LETTERS[index]}-label`}
+          data-field="label"
+          type="text"
+          inputMode="text"
+          enterKeyHint="done"
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="sentences"
+          spellCheck={false}
+          maxLength={80}
+          placeholder="Label"
+          aria-label={`Label for ${label} ${TILE_LETTERS[index]}`}
+          value={tiles[index]?.label ?? ""}
+          onChange={(event) => {
+            const current = tiles[index]
+            if (!current) return
+            onTileChange(index, { ...current, label: event.target.value })
+          }}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") event.currentTarget.blur()
+          }}
+          className="person-label-input h-7 min-w-0 flex-1 rounded-md border border-stone-300 bg-white px-1.5 text-[16px] font-semibold text-stone-800 outline-none placeholder:font-medium placeholder:text-stone-400 focus:border-stone-800 focus:ring-2 focus:ring-stone-800/20"
+        />
+        <div className="flex shrink-0 items-center gap-1" role="tablist" aria-label={`${label} tiles`}>
           {TILE_LETTERS.map((letter, tileIndex) => (
             <button
               key={letter}

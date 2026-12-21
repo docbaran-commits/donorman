@@ -89,7 +89,7 @@ In **App Store Connect → App Privacy**:
 - **Data collection:** Data Not Collected
 - No tracking; no linked-to-user data; no used-for-tracking data
 
-Rationale: calculator inputs stay on-device for the session and are not persisted or uploaded.
+Rationale: calculator inputs and optional labels stay on-device for the session, are not persisted or uploaded, and are never sent to the publisher. Labels are only for the user’s use and never leave the phone.
 
 ## Review notes (for App Review)
 

@@ -14,7 +14,7 @@ export default function PrivacyPage() {
         <p className="font-heading text-3xl text-stone-900">DonorMan</p>
         <h1 className="mt-2 text-2xl font-bold tracking-tight">Privacy Policy</h1>
         <p className="mt-2 text-sm text-stone-600">
-          Effective date: November 2, 2026 · App ID{" "}
+          Effective date: December 20, 2026 · App ID{" "}
           <code className="rounded bg-white/70 px-1.5 py-0.5 text-[0.85em]">
             com.docbaran.donorman
           </code>
@@ -26,8 +26,9 @@ export default function PrivacyPage() {
             <p>
               DonorMan is a clinical calculator. It does{" "}
               <strong>not</strong> collect, store, sell, or share personal data.
-              Calculations run on your device. There is no account, no login, and
-              no analytics.
+              Calculations run on your device. Optional labels stay on the phone
+              for your own use and are never sent to the publisher. There is no
+              account, no login, and no analytics.
             </p>
           </section>
 
@@ -57,10 +58,16 @@ export default function PrivacyPage() {
               donor so the app can compute predicted heart mass (PHM), BMI, and
               body surface area.
             </p>
-            <p>Those values:</p>
+            <p>
+              You may also type an optional Label for each recipient and each
+              donor, such as Recipient A or Donor A. A label is free text for
+              your own use.
+            </p>
+            <p>Those values, including labels:</p>
             <ul className="list-disc space-y-1 pl-5">
               <li>Stay on your device for the current session</li>
               <li>Are not uploaded to a server</li>
+              <li>Are not sent to the publisher</li>
               <li>
                 Are not saved to iCloud, HealthKit, or any cloud account by
                 DonorMan
@@ -71,8 +78,10 @@ export default function PrivacyPage() {
               </li>
             </ul>
             <p>
-              Do not enter names, medical record numbers, or other identifiers.
-              The calculator does not need them.
+              Labels are only for your use. No label, and no other information
+              you type into the calculator, goes back to the publisher. Labels
+              are never transmitted and never leave the phone. DonorMan does not
+              send them to a server, to Apple, or to any other service.
             </p>
           </section>
 
@@ -99,9 +108,9 @@ export default function PrivacyPage() {
             </p>
             <p>
               The iOS app can offer a free trial and a one-time unlock through
-              Apple In-App Purchase. Apple processes that purchase. Calculator
-              inputs, including sex, age, height, and weight, are not sent to
-              Apple or to any purchase or analytics service.
+              Apple In-App Purchase.               Apple processes that purchase. Calculator
+              inputs, including sex, age, height, weight, and labels, are not
+              sent to Apple or to any purchase or analytics service.
             </p>
           </section>
 

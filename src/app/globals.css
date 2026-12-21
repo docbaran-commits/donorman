@@ -99,6 +99,12 @@ input.metric-entry-input {
   font-weight: 700;
 }
 
+/* Label sits in the small Recipient A / Donor A row. 16px avoids iOS focus zoom. */
+input.person-label-input {
+  font-size: 16px;
+  font-weight: 600;
+}
+
 input[type="range"],
 input.metric-range {
   -webkit-appearance: none;
