@@ -1,12 +1,12 @@
 # Privacy Policy — DonorMan
 
-**Effective date:** November 2, 2026  
+**Effective date:** December 20, 2026  
 **App:** DonorMan (`com.docbaran.donorman`)  
 **Developer:** David Baran
 
 ## Summary
 
-DonorMan is a clinical calculator. It does **not** collect, store, sell, or share personal data. Calculations run on your device. There is no account, no login, and no analytics.
+DonorMan is a clinical calculator. It does **not** collect, store, sell, or share personal data. Calculations run on your device. Optional labels stay on the phone for your own use and are never sent to the publisher. There is no account, no login, and no analytics.
 
 ## Information the app does not collect
 
@@ -22,14 +22,17 @@ DonorMan does **not** collect:
 
 You may enter sex, age, height, and weight for a **recipient** and a **donor** so the app can compute predicted heart mass (PHM), BMI, and body surface area.
 
-Those values:
+You may also type an optional **Label** for each recipient and each donor, such as Recipient A or Donor A. A label is free text for your own use.
+
+Those values, including labels:
 
 - Stay on your device for the current session
 - Are **not** uploaded to a server
+- Are **not** sent to the publisher
 - Are **not** saved to iCloud, HealthKit, or any cloud account by DonorMan
 - Are discarded when you leave or quit the app (the app does not persist them)
 
-Do **not** enter names, medical record numbers, or other identifiers. The calculator does not need them.
+Labels are only for your use. No label, and no other information you type into the calculator, goes back to the publisher. Labels are never transmitted and never leave the phone. DonorMan does not send them to a server, to Apple, or to any other service.
 
 ## Network use
 
@@ -41,7 +44,7 @@ The optional web / PWA version may load static assets (HTML, CSS, JavaScript, ic
 
 DonorMan does not integrate advertising SDKs, analytics SDKs, social login, or crash-reporting services.
 
-The iOS app can offer a free trial and a one-time unlock through Apple In-App Purchase. Apple processes that purchase. Calculator inputs are not sent to Apple or to any purchase or analytics service.
+The iOS app can offer a free trial and a one-time unlock through Apple In-App Purchase. Apple processes that purchase. Calculator inputs, including labels, are not sent to Apple or to any purchase or analytics service.
 
 ## Children
 

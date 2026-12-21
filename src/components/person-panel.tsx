@@ -24,6 +24,8 @@ import { cn } from "@/lib/cn"
 export type PersonDraft = PersonMetrics & {
   heightUnit: HeightUnit
   weightUnit: WeightUnit
+  /** Optional on-device label. Never sent off the phone. */
+  label: string
 }
 
 const HEIGHT_UNITS: { id: HeightUnit; label: string }[] = [

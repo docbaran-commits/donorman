@@ -36,8 +36,9 @@ export function ViewportHeight() {
 
     const panelFor = (el: HTMLElement | null): EditingPanel => {
       if (!el) return null
-      const section = el.closest<HTMLElement>("section[data-panel]")
-      const id = section?.dataset.panel
+      // Label fields sit above the panel, inside the tile deck, not the section.
+      const host = el.closest<HTMLElement>("[data-panel]")
+      const id = host?.dataset.panel
       return id === "recipient" || id === "donor" ? id : null
     }
 
@@ -46,6 +47,7 @@ export function ViewportHeight() {
     const fieldGroupFor = (el: HTMLElement | null): string | null => {
       if (!el) return null
       // Identify the row group: "ht" for height inputs, "wt" for weight inputs
+      if (el.dataset.field === "label") return null
       const id = el.id ?? ""
       if (id.endsWith("-lb") || id.endsWith("-kg")) return "wt"
       return "ht"
