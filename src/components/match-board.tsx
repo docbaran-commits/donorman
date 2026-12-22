@@ -105,16 +105,42 @@ function BackIcon({ className }: { className?: string }) {
 function prepareShareCapture(root: HTMLElement): () => void {
   const restores: Array<() => void> = []
 
-  root.querySelectorAll<HTMLElement>(".tile-deck .flex.h-full").forEach((track) => {
+  // Carousel tracks are 300% wide with a translate. Flattening that track to
+  // 100% without expanding the visible tile squeezes A/B/C onto one screen
+  // (or leaves the active tile at 1/3 width). Keep only the tile on screen.
+  root.querySelectorAll<HTMLElement>("[data-tile-track]").forEach((track) => {
     const prevWidth = track.style.width
     const prevTransform = track.style.transform
+    const prevTransition = track.style.transition
     track.style.width = "100%"
     track.style.transform = "none"
+    track.style.transition = "none"
+
+    const tileRestores: Array<() => void> = []
+    track.querySelectorAll<HTMLElement>(":scope > [data-tile]").forEach((tile) => {
+      const prevDisplay = tile.style.display
+      const prevTileWidth = tile.style.width
+      if (tile.dataset.tile === "active") {
+        tile.style.width = "100%"
+      } else {
+        tile.style.display = "none"
+      }
+      tileRestores.push(() => {
+        tile.style.display = prevDisplay
+        tile.style.width = prevTileWidth
+      })
+    })
+
     restores.push(() => {
+      for (let i = tileRestores.length - 1; i >= 0; i -= 1) tileRestores[i]()
       track.style.width = prevWidth
       track.style.transform = prevTransform
+      track.style.transition = prevTransition
     })
   })
+
+  // Layout must settle before slider overlays measure the visible tiles.
+  void root.offsetHeight
 
   root.querySelectorAll<HTMLElement>(".panel-row-ht, .panel-row-wt").forEach((row) => {
     const prevOverflow = row.style.overflow
@@ -145,6 +171,7 @@ function prepareShareCapture(root: HTMLElement): () => void {
 
     const host = el.parentElement
     if (!host) return
+    if (el.closest("[data-share-hide='true']")) return
 
     const prevHostPosition = host.style.position
     if (getComputedStyle(host).position === "static") {
@@ -154,6 +181,7 @@ function prepareShareCapture(root: HTMLElement): () => void {
     // Anchor the overlay to this input’s box inside the Ht/Wt card (not the card center).
     const hostRect = host.getBoundingClientRect()
     const elRect = el.getBoundingClientRect()
+    if (elRect.width < 1 || elRect.height < 1) return
     const top = elRect.top - hostRect.top
     const left = elRect.left - hostRect.left
     const width = elRect.width

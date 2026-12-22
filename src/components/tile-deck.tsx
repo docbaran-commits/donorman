@@ -195,6 +195,7 @@ export function TileDeck({
         }}
       >
         <div
+          data-tile-track="true"
           className="flex h-full"
           style={{
             width: `${tiles.length * 100}%`,
@@ -205,6 +206,7 @@ export function TileDeck({
           {tiles.map((tile, tileIndex) => (
             <div
               key={TILE_LETTERS[tileIndex]}
+              data-tile={tileIndex === index ? "active" : "inactive"}
               className="h-full min-h-0 shrink-0"
               style={{ width: `${100 / tiles.length}%` }}
               aria-hidden={tileIndex !== index}
