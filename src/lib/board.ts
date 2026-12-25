@@ -32,8 +32,10 @@ import {
 export type Role = "recipient" | "donor"
 export type Field = "sex" | "age" | "height" | "weight"
 
+export const ROLES: readonly Role[] = ["recipient", "donor"]
 export const FIELDS: readonly Field[] = ["sex", "age", "height", "weight"]
-export const SLOT_LETTERS = ["A", "B", "C"] as const
+/** Room for four recipients and four donors. Unused ones simply stay blank. */
+export const SLOT_LETTERS = ["A", "B", "C", "D"] as const
 export const FEET_CHOICES = [3, 4, 5, 6, 7] as const
 export const LABEL_MAX_LENGTH = 80
 
@@ -48,7 +50,7 @@ export type Person = {
   weightKg: number | null
   heightUnit: HeightUnit
   weightUnit: WeightUnit
-  /** Optional on-device note. Never sent anywhere by the app. */
+  /** Optional name, such as "Miami". Never sent anywhere by the app. */
   label: string
 }
 
@@ -65,6 +67,8 @@ export type Draft = {
 }
 
 export type Board = {
+  /** Who is entered first, and so sits on top. */
+  first: Role
   recipient: Side
   donor: Side
   active: Cell | null
@@ -73,6 +77,7 @@ export type Board = {
 }
 
 export type Action =
+  | { type: "begin"; first: Role }
   | { type: "activate"; cell: Cell | null }
   | { type: "sex"; sex: Sex }
   | { type: "digit"; digit: string }
@@ -83,16 +88,17 @@ export type Action =
   | { type: "height-unit"; unit: HeightUnit }
   | { type: "weight-unit"; unit: WeightUnit }
   | { type: "next" }
-  | { type: "add-slot"; role: Role }
-  | { type: "select-slot"; role: Role; index: number }
+  | { type: "add"; role: Role }
+  /** Show another recipient, another donor, or a whole new pair. */
+  | { type: "select"; recipient?: number; donor?: number }
   | { type: "label"; role: Role; label: string }
-  | { type: "new-donor" }
+  | { type: "clear"; role: Role }
   | { type: "start-over" }
   | { type: "restore"; board: Board }
 
 const EMPTY_DRAFT: Draft = { text: null, feet: null, inches: null, half: false }
 
-function blankPerson(like?: Person): Person {
+export function blankPerson(like?: Pick<Person, "heightUnit" | "weightUnit">): Person {
   return {
     sex: null,
     ageYears: null,
@@ -104,11 +110,17 @@ function blankPerson(like?: Person): Person {
   }
 }
 
+/** A blank board. Nothing is asked for until someone chooses how to start. */
 export function createBoard(like?: Board): Board {
+  const side = (role: Role): Side => ({
+    slots: SLOT_LETTERS.map(() => blankPerson(like && personOf(like, role))),
+    index: 0,
+  })
   return {
-    recipient: { slots: [blankPerson(like && personOf(like, "recipient"))], index: 0 },
-    donor: { slots: [blankPerson(like && personOf(like, "donor"))], index: 0 },
-    active: { role: "recipient", field: "sex" },
+    first: like?.first ?? "recipient",
+    recipient: side("recipient"),
+    donor: side("donor"),
+    active: null,
     draft: EMPTY_DRAFT,
     error: null,
   }
@@ -118,6 +130,11 @@ export function createBoard(like?: Board): Board {
 
 export function personOf(board: Board, role: Role): Person {
   return board[role].slots[board[role].index]
+}
+
+/** Recipient and donor, in the order they are entered and shown. */
+export function rolesInOrder(board: Board): readonly [Role, Role] {
+  return board.first === "donor" ? ["donor", "recipient"] : ["recipient", "donor"]
 }
 
 export function hasValue(person: Person, field: Field) {
@@ -131,8 +148,27 @@ export function missingFields(person: Person): Field[] {
   return FIELDS.filter((field) => !hasValue(person, field))
 }
 
-function isBlank(person: Person) {
-  return missingFields(person).length === FIELDS.length && person.label === ""
+export function isBlank(person: Person) {
+  return missingFields(person).length === FIELDS.length && person.label.trim() === ""
+}
+
+/** The slots on one side that hold someone, finished or not. */
+export function usedSlots(board: Board, role: Role): number[] {
+  return board[role].slots.flatMap((slot, i) => (isBlank(slot) ? [] : [i]))
+}
+
+export function isEmptyBoard(board: Board) {
+  return ROLES.every((role) => usedSlots(board, role).length === 0)
+}
+
+/** What to call someone: their name, or "Donor", or "Donor B" when there are several. */
+export function titleOf(board: Board, role: Role, index = board[role].index): string {
+  const { slots } = board[role]
+  const label = slots[index].label.trim()
+  if (label !== "") return label
+  const name = role === "recipient" ? "Recipient" : "Donor"
+  const alone = index === 0 && usedSlots(board, role).every((i) => i === 0)
+  return alone ? name : `${name} ${SLOT_LETTERS[index]}`
 }
 
 function metricsOf(person: Person): PersonMetrics | null {
@@ -152,31 +188,41 @@ export function matchOf(board: Board): MatchResult | null {
   return matchPeople(personOf(board, "recipient"), personOf(board, "donor"))
 }
 
+export type Pair = { recipient: number; donor: number; match: MatchResult }
+
+/** Every recipient with every donor, as far as their numbers are complete. */
+export function allPairs(board: Board): Pair[] {
+  return usedSlots(board, "donor").flatMap((donor) =>
+    usedSlots(board, "recipient").flatMap((recipient) => {
+      const match = matchPeople(board.recipient.slots[recipient], board.donor.slots[donor])
+      return match ? [{ recipient, donor, match }] : []
+    })
+  )
+}
+
 /** What the result area says while numbers are still missing. */
 export function stillNeeded(board: Board): string | null {
-  const recipient = missingFields(personOf(board, "recipient"))
-  const donor = missingFields(personOf(board, "donor"))
-  if (recipient.length === 0 && donor.length === 0) return null
-  if (donor.length === FIELDS.length) {
-    return recipient.length === 0
-      ? "Now enter the donor."
-      : "Enter the recipient, then the donor."
-  }
-  // Someone has started on the donor, so name exactly what was left behind.
+  const [first, second] = rolesInOrder(board)
+  const [a, b] = [first, second].map((role) => missingFields(personOf(board, role)))
+  if (a.length === 0 && b.length === 0) return null
+  if (a.length === 0 && b.length === FIELDS.length) return `Now enter the ${second}.`
+  if (b.length === 0 && a.length === FIELDS.length) return `Now enter the ${first}.`
+  if (b.length === FIELDS.length) return `Enter the ${first}, then the ${second}.`
+  // Someone has started on the second person, so name exactly what was left behind.
   const parts: string[] = []
-  if (recipient.length > 0) parts.push(`recipient ${joinWords(recipient)}`)
-  if (donor.length > 0) parts.push(`donor ${joinWords(donor)}`)
+  if (a.length > 0) parts.push(`${first} ${joinWords(a)}`)
+  if (b.length > 0) parts.push(`${second} ${joinWords(b)}`)
   return `Still needed: ${parts.join("; ")}.`
 }
 
-function joinWords(words: string[]) {
+export function joinWords(words: string[]) {
   if (words.length < 2) return words.join("")
   return `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`
 }
 
 /** The next empty value after `from`, looping round once. null = all entered. */
 export function nextMissing(board: Board, from: Cell | null): Cell | null {
-  const order: Cell[] = (["recipient", "donor"] as const).flatMap((role) =>
+  const order: Cell[] = rolesInOrder(board).flatMap((role) =>
     FIELDS.map((field) => ({ role, field }))
   )
   const start = from
@@ -213,6 +259,18 @@ export function formatHeight(heightM: number, unit: HeightUnit) {
 
 export function formatWeight(weightKg: number, unit: WeightUnit) {
   return unit === "kg" ? `${trimNumber(weightKg, 1)} kg` : `${trimNumber(kgToLb(weightKg), 1)} lb`
+}
+
+/** A stored value as it reads on screen, or null when it has not been entered. */
+export function valueText(person: Person, field: Field): string | null {
+  if (field === "sex") {
+    return person.sex === null ? null : person.sex === "female" ? "Female" : "Male"
+  }
+  if (field === "age") return person.ageYears === null ? null : String(person.ageYears)
+  if (field === "height") {
+    return person.heightM === null ? null : formatHeight(person.heightM, person.heightUnit)
+  }
+  return person.weightKg === null ? null : formatWeight(person.weightKg, person.weightUnit)
 }
 
 /** The same value in the other unit, so a kg/lb or cm/ft mix-up is obvious. */
@@ -426,6 +484,11 @@ function chooseUnit(
 
 export function boardReducer(board: Board, action: Action): Board {
   switch (action.type) {
+    case "begin": {
+      const ordered = { ...board, first: action.first }
+      return activate(ordered, nextMissing(ordered, null))
+    }
+
     case "activate":
       return activate(board, action.cell)
 
@@ -481,34 +544,29 @@ export function boardReducer(board: Board, action: Action): Board {
       return advance(board)
     }
 
-    case "add-slot": {
-      const settled = settle(board)
-      const side = settled[action.role]
-      if (side.slots.length >= SLOT_LETTERS.length) return board
-      const slots = [...side.slots, blankPerson(personOf(settled, action.role))]
-      return activate(
-        { ...settled, draft: EMPTY_DRAFT, [action.role]: { slots, index: slots.length - 1 } },
-        { role: action.role, field: "sex" }
+    case "add": {
+      const free = settle(board)[action.role].slots.findIndex(isBlank)
+      if (free < 0) return board
+      const { role } = action
+      return boardReducer(
+        board,
+        role === "donor" ? { type: "select", donor: free } : { type: "select", recipient: free }
       )
     }
 
-    case "select-slot": {
+    case "select": {
       const settled = settle(board)
-      const target = settled[action.role].slots[action.index]
-      if (!target) return board
-      // An extra slot that was never used disappears when you leave it.
-      const slots = settled[action.role].slots.filter((s) => s === target || !isBlank(s))
-      const switched = {
-        ...settled,
-        draft: EMPTY_DRAFT,
-        [action.role]: { slots, index: slots.indexOf(target) },
+      const chosen = ROLES.filter((role) => settled[role].slots[action[role] ?? -1])
+      if (chosen.length === 0) return board
+      const switched = { ...settled, draft: EMPTY_DRAFT }
+      for (const role of chosen) {
+        switched[role] = { ...settled[role], index: action[role] ?? settled[role].index }
       }
-      // Ask for this person's gaps first, then anyone's. No gaps: the result.
-      const first = missingFields(target)[0]
-      return activate(
-        switched,
-        first ? { role: action.role, field: first } : nextMissing(switched, null)
+      // Ask for the chosen person's gaps first, then anyone's. No gaps: the result.
+      const gaps = chosen.flatMap((role) =>
+        missingFields(personOf(switched, role)).map((field) => ({ role, field }))
       )
+      return activate(switched, gaps[0] ?? nextMissing(switched, null))
     }
 
     case "label":
@@ -516,10 +574,10 @@ export function boardReducer(board: Board, action: Action): Board {
         label: action.label.slice(0, LABEL_MAX_LENGTH),
       })
 
-    case "new-donor": {
-      const settled = settle(board)
-      const cleared = patchPerson(settled, "donor", blankPerson(personOf(settled, "donor")))
-      return activate({ ...cleared, draft: EMPTY_DRAFT }, { role: "donor", field: "sex" })
+    case "clear": {
+      const { role } = action
+      const cleared = patchPerson(settle(board), role, blankPerson(personOf(board, role)))
+      return activate({ ...cleared, draft: EMPTY_DRAFT }, { role, field: "sex" })
     }
 
     case "start-over":

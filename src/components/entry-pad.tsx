@@ -5,9 +5,10 @@ import { useRef, type Dispatch, type ReactNode } from "react"
 import { FemaleIcon, MaleIcon } from "@/components/sex-icons"
 import {
   FEET_CHOICES,
-  SLOT_LETTERS,
+  isBlank,
   nextMissing,
   personOf,
+  titleOf,
   type Action,
   type Board,
   type Cell,
@@ -37,23 +38,25 @@ export function EntryPad({
   board,
   cell,
   dispatch,
+  onClear,
   onUndo,
 }: {
   board: Board
   cell: Cell
   dispatch: Dispatch<Action>
+  /** Empties the person being entered. */
+  onClear: () => void
   /** Set right after a clear, until something new is entered. */
   onUndo: (() => void) | null
 }) {
   const person = personOf(board, cell.role)
-  const side = board[cell.role]
   const after = nextMissing(board, cell)
   const nothingElse = after === null || (after.role === cell.role && after.field === cell.field)
   const allEntered = nextMissing(board, null) === null
   const feetAndInches = cell.field === "height" && person.heightUnit === "ftin"
-  const who =
-    (cell.role === "recipient" ? "Recipient" : "Donor") +
-    (side.slots.length > 1 ? ` ${SLOT_LETTERS[side.index]}` : "")
+  const who = titleOf(board, cell.role)
+  // Height and weight use this space for their units.
+  const canClear = (cell.field === "sex" || cell.field === "age") && !isBlank(person)
 
   return (
     <section className="area-panel" aria-label="Enter a value">
@@ -64,7 +67,9 @@ export function EntryPad({
           </p>
         ) : (
           <p className="pad-title">
-            <span className={cell.role === "recipient" ? "text-recipient" : "text-donor"}>
+            <span
+              className={cn("pad-who", cell.role === "recipient" ? "text-recipient" : "text-donor")}
+            >
               {who}
             </span>
             <span aria-hidden="true" className="px-1.5 text-muted">
@@ -90,10 +95,16 @@ export function EntryPad({
               onChange={(unit) => dispatch({ type: "weight-unit", unit })}
             />
           )}
-          {onUndo && (
+          {onUndo ? (
             <button type="button" onClick={onUndo} className="quiet-button">
               Undo clear
             </button>
+          ) : (
+            canClear && (
+              <button type="button" onClick={onClear} className="quiet-button">
+                Clear {cell.role}
+              </button>
+            )
           )}
           {allEntered && (cell.field === "sex" || feetAndInches) && (
             <button

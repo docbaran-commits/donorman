@@ -2,14 +2,19 @@ import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
 import {
+  SLOT_LETTERS,
+  allPairs,
   boardReducer,
   createBoard,
   echoValue,
   formatHeight,
   formatWeight,
+  isEmptyBoard,
   matchOf,
   personOf,
   stillNeeded,
+  titleOf,
+  usedSlots,
   type Action,
   type Board,
 } from "./board.ts"
@@ -45,19 +50,44 @@ const donorEntry: Action[] = [
   { type: "next" },
 ]
 
-const where = (board: Board) =>
-  board.active ? `${board.active.role} ${board.active.field}` : "results"
+const where = (board: Board) => {
+  if (board.active) return `${board.active.role} ${board.active.field}`
+  return matchOf(board) ? "results" : "start"
+}
+
+/** A blank board on which someone chose to type the recipient first. */
+const start = run(createBoard(), { type: "begin", first: "recipient" })
 
 describe("entry flow", () => {
-  it("starts blank and asks for the recipient's sex", () => {
+  it("starts blank, asking for nothing until someone chooses", () => {
     const board = createBoard()
-    assert.equal(where(board), "recipient sex")
+    assert.equal(where(board), "start")
+    assert.equal(isEmptyBoard(board), true)
     assert.equal(matchOf(board), null)
-    assert.equal(stillNeeded(board), "Enter the recipient, then the donor.")
+    assert.equal(run(board, ...type("55")), board)
+  })
+
+  it("asks for the recipient's sex when the recipient goes first", () => {
+    assert.equal(where(start), "recipient sex")
+    assert.equal(stillNeeded(start), "Enter the recipient, then the donor.")
+  })
+
+  it("can take the donor first instead", () => {
+    let board = run(createBoard(), { type: "begin", first: "donor" })
+    assert.equal(where(board), "donor sex")
+    assert.equal(stillNeeded(board), "Enter the donor, then the recipient.")
+    board = run(board, ...donorEntry)
+    assert.equal(where(board), "recipient sex")
+    assert.equal(stillNeeded(board), "Now enter the recipient.")
+    board = run(board, ...recipientEntry)
+    assert.equal(where(board), "results")
+    assert.equal(matchOf(board)?.phmRatio.toFixed(2), "0.85")
+    // Whoever went first keeps the top spot for the next case.
+    assert.equal(run(board, { type: "start-over" }).first, "donor")
   })
 
   it("walks through all eight values and matches the PHM formulas", () => {
-    let board = run(createBoard(), ...recipientEntry)
+    let board = run(start, ...recipientEntry)
     assert.equal(where(board), "donor sex")
     assert.equal(stillNeeded(board), "Now enter the donor.")
     board = run(board, ...donorEntry)
@@ -72,7 +102,7 @@ describe("entry flow", () => {
   })
 
   it("moves on by itself after age and height, but waits on weight", () => {
-    let board = run(createBoard(), { type: "sex", sex: "male" }, ...type("5"))
+    let board = run(start, { type: "sex", sex: "male" }, ...type("5"))
     assert.equal(where(board), "recipient age")
     board = run(board, ...type("5"))
     assert.equal(where(board), "recipient height")
@@ -86,7 +116,7 @@ describe("entry flow", () => {
   })
 
   it("lets a value be skipped and comes back to it", () => {
-    let board = run(createBoard(), { type: "sex", sex: "male" }, { type: "next" })
+    let board = run(start, { type: "sex", sex: "male" }, { type: "next" })
     assert.equal(where(board), "recipient height")
     board = run(board, ...height(5, 7), ...type("70"), { type: "next" }, ...donorEntry)
     assert.equal(where(board), "recipient age")
@@ -95,7 +125,7 @@ describe("entry flow", () => {
   })
 
   it("returns to the results after correcting one value", () => {
-    const done = run(createBoard(), ...recipientEntry, ...donorEntry)
+    const done = run(start, ...recipientEntry, ...donorEntry)
     const fixed = run(
       done,
       { type: "activate", cell: { role: "donor", field: "age" } },
@@ -107,7 +137,7 @@ describe("entry flow", () => {
 })
 
 describe("no stale or adjusted numbers", () => {
-  const done = run(createBoard(), ...recipientEntry, ...donorEntry)
+  const done = run(start, ...recipientEntry, ...donorEntry)
   const onDonorWeight = run(done, {
     type: "activate",
     cell: { role: "donor", field: "weight" },
@@ -133,13 +163,13 @@ describe("no stale or adjusted numbers", () => {
   })
 
   it("does not mistake the first digit of an age for the age", () => {
-    const five = run(createBoard(), { type: "sex", sex: "male" }, ...type("5"))
+    const five = run(start, { type: "sex", sex: "male" }, ...type("5"))
     assert.equal(personOf(five, "recipient").ageYears, null)
     assert.equal(personOf(run(five, { type: "next" }), "recipient").ageYears, 5)
   })
 
   it("refuses a height outside the range in feet and inches too", () => {
-    const at = run(createBoard(), { type: "sex", sex: "male" }, ...type("55"))
+    const at = run(start, { type: "sex", sex: "male" }, ...type("55"))
     const tall = run(at, ...height(7, 11))
     assert.equal(where(tall), "recipient height")
     assert.match(tall.error ?? "", /3′0″ to 7′6½″/)
@@ -151,7 +181,7 @@ describe("no stale or adjusted numbers", () => {
   })
 
   it("refuses out-of-range values instead of clamping them", () => {
-    let board = run(createBoard(), { type: "sex", sex: "male" }, ...type("85"))
+    let board = run(start, { type: "sex", sex: "male" }, ...type("85"))
     assert.equal(where(board), "recipient age")
     assert.match(board.error ?? "", /5 to 80/)
     assert.equal(personOf(board, "recipient").ageYears, null)
@@ -184,7 +214,7 @@ describe("no stale or adjusted numbers", () => {
 
 describe("units", () => {
   const atWeight = run(
-    createBoard(),
+    start,
     { type: "sex", sex: "male" },
     ...type("55"),
     ...height(5, 7)
@@ -212,7 +242,7 @@ describe("units", () => {
   it("offers the chosen unit to the other person, unless already entered", () => {
     const lb = run(atWeight, { type: "weight-unit", unit: "lb" })
     assert.equal(personOf(lb, "donor").weightUnit, "lb")
-    const both = run(createBoard(), ...recipientEntry, ...donorEntry)
+    const both = run(start, ...recipientEntry, ...donorEntry)
     const one = run(
       both,
       { type: "activate", cell: { role: "donor", field: "weight" } },
@@ -229,7 +259,7 @@ describe("units", () => {
   })
 
   it("reads heights in every unit, including half inches", () => {
-    const at = run(createBoard(), { type: "sex", sex: "male" }, ...type("55"))
+    const at = run(start, { type: "sex", sex: "male" }, ...type("55"))
     const half = run(at, { type: "feet", feet: 5 }, { type: "half" }, { type: "inches", inches: 7 })
     assert.equal(formatHeight(personOf(half, "recipient").heightM ?? 0, "ftin"), "5′7½″")
     const cm = run(at, { type: "height-unit", unit: "cm" }, ...type("170"))
@@ -241,63 +271,98 @@ describe("units", () => {
   })
 
   it("accepts inches before feet", () => {
-    const at = run(createBoard(), { type: "sex", sex: "male" }, ...type("55"))
+    const at = run(start, { type: "sex", sex: "male" }, ...type("55"))
     const pending = run(at, { type: "inches", inches: 11 })
     assert.equal(where(pending), "recipient height")
     assert.equal(where(run(pending, { type: "feet", feet: 5 })), "recipient weight")
   })
 })
 
-describe("comparing and starting again", () => {
-  const done = run(createBoard(), ...recipientEntry, ...donorEntry)
+describe("several donors and recipients", () => {
+  const done = run(start, ...recipientEntry, ...donorEntry)
+  const name = (role: "recipient" | "donor", label: string): Action => ({
+    type: "label",
+    role,
+    label,
+  })
 
   it("adds a second donor without touching the first", () => {
-    let board = run(done, { type: "add-slot", role: "donor" })
+    let board = run(done, { type: "add", role: "donor" })
     assert.equal(where(board), "donor sex")
     assert.equal(matchOf(board), null)
-    board = run(board, { type: "select-slot", role: "donor", index: 0 })
+    board = run(board, { type: "select", donor: 0 })
     assert.equal(where(board), "results")
     assert.equal(matchOf(board)?.phmRatio.toFixed(2), "0.85")
   })
 
-  it("shows the results view only when there is a result", () => {
+  it("asks for whoever is missing before it shows a result", () => {
     const board = run(
-      createBoard(),
+      start,
       ...recipientEntry,
-      { type: "add-slot", role: "recipient" },
+      { type: "add", role: "recipient" },
       { type: "sex", sex: "male" },
-      { type: "select-slot", role: "recipient", index: 0 }
+      { type: "select", recipient: 0 }
     )
     assert.equal(where(board), "donor sex")
   })
 
-  it("drops an added slot that was never used", () => {
+  it("has room for four on each side and ignores a fifth", () => {
+    assert.equal(SLOT_LETTERS.length, 4)
+    let board = done
+    for (let i = 1; i < 4; i += 1) board = run(board, { type: "add", role: "donor" }, ...donorEntry)
+    assert.deepEqual(usedSlots(board, "donor"), [0, 1, 2, 3])
+    assert.equal(run(board, { type: "add", role: "donor" }), board)
+    assert.equal(run(board, { type: "select", donor: 4 }), board)
+  })
+
+  it("lists every combination, skipping anyone unfinished", () => {
     const board = run(
       done,
-      { type: "add-slot", role: "donor" },
-      { type: "select-slot", role: "donor", index: 0 }
+      { type: "add", role: "donor" },
+      ...donorEntry,
+      { type: "add", role: "recipient" },
+      ...recipientEntry
     )
-    assert.equal(board.donor.slots.length, 1)
-    const used = run(
-      done,
-      { type: "add-slot", role: "donor" },
-      { type: "sex", sex: "male" },
-      { type: "select-slot", role: "donor", index: 0 }
+    assert.deepEqual(
+      allPairs(board).map((p) => [p.recipient, p.donor]),
+      [
+        [0, 0],
+        [1, 0],
+        [0, 1],
+        [1, 1],
+      ]
     )
-    assert.equal(used.donor.slots.length, 2)
-    assert.equal(run(used, { type: "select-slot", role: "donor", index: 5 }), used)
+    const unfinished = run(board, { type: "add", role: "donor" }, { type: "sex", sex: "male" })
+    assert.equal(allPairs(unfinished).length, 4)
+    assert.deepEqual(usedSlots(unfinished, "donor"), [0, 1, 2])
   })
 
-  it("stops at three", () => {
-    const add: Action = { type: "add-slot", role: "donor" }
-    assert.equal(run(done, add, add, add, add).donor.slots.length, 3)
+  it("jumps straight to any pair", () => {
+    const board = run(done, { type: "add", role: "donor" }, ...donorEntry, {
+      type: "add",
+      role: "recipient",
+    }, ...recipientEntry)
+    const pair = run(board, { type: "select", recipient: 0, donor: 1 })
+    assert.equal(where(pair), "results")
+    assert.deepEqual([pair.recipient.index, pair.donor.index], [0, 1])
   })
 
-  it("clears only the donor for the next offer", () => {
-    const board = run(done, { type: "new-donor" })
+  it("calls people by name, or by letter once there are several", () => {
+    assert.equal(titleOf(done, "donor"), "Donor")
+    const two = run(done, { type: "add", role: "donor" })
+    assert.equal(titleOf(two, "donor"), "Donor B")
+    const named = run(two, name("donor", "Miami"))
+    assert.equal(titleOf(named, "donor"), "Miami")
+    assert.equal(titleOf(named, "donor", 0), "Donor A")
+    assert.equal(titleOf(named, "recipient"), "Recipient")
+  })
+
+  it("clears one person and leaves everyone else alone", () => {
+    const board = run(done, { type: "clear", role: "donor" })
     assert.equal(where(board), "donor sex")
     assert.equal(personOf(board, "recipient").weightKg, 70)
     assert.equal(personOf(board, "donor").weightKg, null)
+    assert.deepEqual(usedSlots(board, "donor"), [])
   })
 
   it("starts over but keeps the chosen units", () => {
@@ -307,12 +372,12 @@ describe("comparing and starting again", () => {
       { type: "weight-unit", unit: "lb" }
     )
     const board = run(lb, { type: "start-over" })
-    assert.equal(stillNeeded(board), "Enter the recipient, then the donor.")
+    assert.equal(where(board), "start")
+    assert.equal(isEmptyBoard(board), true)
     assert.equal(personOf(board, "donor").weightUnit, "lb")
     assert.deepEqual(run(board, { type: "restore", board: lb }), lb)
   })
 })
-
 describe("verdict", () => {
   it("uses the same cutoffs as the PHM bands", () => {
     assert.equal(verdictFor(0.749).title, "Severely undersized")

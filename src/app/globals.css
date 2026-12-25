@@ -183,6 +183,98 @@ button {
   gap: 0.375rem;
 }
 
+/* ── Start: say it, or type it ─────────────────────────────────────────── */
+.area-start {
+  grid-row: 2 / -1;
+  grid-column: 1 / -1;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 1rem;
+  padding-top: 0.5rem;
+}
+
+.start-title {
+  padding-inline: 0.5rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.say-button {
+  display: flex;
+  min-height: 11rem;
+  max-height: 24rem;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  border-radius: 1.5rem;
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.say-circle {
+  display: flex;
+  width: 6.5rem;
+  height: 6.5rem;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.375rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.say-button:active,
+.type-button:active {
+  opacity: 0.8;
+}
+
+/* Typing is the only way in on the web, so there it gets the whole screen. */
+.type-choice {
+  display: grid;
+  min-height: 0;
+  max-height: 24rem;
+  flex: 1;
+  gap: 0.625rem;
+}
+
+.type-button {
+  border-radius: 1.5rem;
+  background: var(--recipient-soft);
+  color: var(--recipient);
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.type-button[data-role="donor"] {
+  background: var(--donor-soft);
+  color: var(--donor);
+}
+
+.area-start[data-voice] .type-choice {
+  flex: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.area-start[data-voice] .type-button {
+  min-height: 4rem;
+  border-radius: 1rem;
+  font-size: 1.125rem;
+}
+
+.type-title {
+  grid-column: 1 / -1;
+  font-weight: 600;
+  text-align: center;
+  color: var(--muted);
+}
+
 /* ── Answer ────────────────────────────────────────────────────────────── */
 .area-answer {
   border-radius: 1.25rem;
@@ -312,24 +404,62 @@ button {
   color: var(--role);
 }
 
+.slots {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.375rem;
+}
+
 .slot {
   position: relative;
   display: flex;
+  width: 1.875rem;
   height: 1.875rem;
-  flex-shrink: 0;
   align-items: center;
-  gap: 0.3125rem;
+  justify-content: center;
+  border: 1.5px solid transparent;
   border-radius: 999px;
-  background: var(--key);
-  padding-inline: 0.6875rem;
+  background: var(--role-soft);
+  color: var(--role);
   font-size: 0.875rem;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
+}
+
+/* Nobody here yet: tap to add someone. */
+.slot[data-empty] {
+  border: 1.5px dashed var(--muted);
+  background: transparent;
+  color: var(--muted);
 }
 
 .slot[aria-pressed="true"] {
+  border: 1.5px solid var(--role);
   background: var(--role);
   color: var(--paper);
+}
+
+/* The slider reaches the edges of the screen, so people slide right off it. */
+.slider {
+  display: flex;
+  margin-inline: -0.75rem;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.slider::-webkit-scrollbar {
+  display: none;
+}
+
+.slide {
+  display: grid;
+  flex: 0 0 100%;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.375rem;
+  padding-inline: 0.75rem;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
 }
 
 /* Small pills still get a finger-sized target. */
@@ -380,6 +510,10 @@ button {
   padding: 0.25rem 0.125rem;
   user-select: none;
   -webkit-user-select: none;
+}
+
+.cell:focus-visible {
+  outline-offset: -3px;
 }
 
 .cell[data-empty] {
@@ -436,9 +570,17 @@ button {
 }
 
 .pad-title {
+  display: flex;
+  min-width: 0;
   font-size: 1.0625rem;
   font-weight: 700;
   white-space: nowrap;
+}
+
+/* A long name gives way before the units do. */
+.pad-who {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .pad {
@@ -522,10 +664,117 @@ button {
   color: var(--paper);
 }
 
+/* ── Every combination ─────────────────────────────────────────────────── */
+/* Donors down the side, recipients along the top, in their usual colors. */
+.pair-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0.25rem;
+}
+
+.pair-table thead td {
+  width: 5.5rem;
+}
+
+.pair-table th {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.pair-table thead th {
+  padding-bottom: 0.125rem;
+  text-align: center;
+  vertical-align: bottom;
+}
+
+.pair-table tbody th {
+  padding-right: 0.25rem;
+  text-align: left;
+}
+
+/* Lets every square in a row grow as tall as the tallest one. */
+.pair-table tbody td {
+  height: 1px;
+}
+
+/* Two lines of a long name, then an ellipsis. */
+.person-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.pair {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 2.75rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid transparent;
+  border-radius: 0.75rem;
+  background: var(--card);
+  color: var(--muted);
+}
+
+.pair[data-tone="good"] {
+  background: var(--good-soft);
+  color: var(--good);
+}
+
+.pair[data-tone="caution"],
+.pair[data-tone="severe"] {
+  background: var(--caution-soft);
+  color: var(--caution);
+}
+
+.pair[aria-pressed="true"] {
+  border-color: var(--ink);
+}
+
+.pair-ratio {
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.pair-word {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 0.875rem;
+}
+
+.pair-table[data-columns="4"] .pair-word {
+  font-size: 0.6875rem;
+  letter-spacing: -0.01em;
+}
+
+/* One recipient leaves room to put the words beside the number. */
+.pair-table[data-columns="1"] .pair {
+  flex-direction: row;
+  gap: 0.75rem;
+}
+
+.pair-table[data-columns="1"] .pair-word {
+  font-size: 1rem;
+}
+
 /* ── Details ───────────────────────────────────────────────────────────── */
-/* Everything fits on current iPhones. Scrolling is only the safety net. */
-.area-details {
+/* One pair fits on current iPhones. Several scroll, table of pairs first. */
+.details-scroll {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.375rem;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
 }
 
 .details-table {
@@ -556,11 +805,17 @@ button {
   font-weight: inherit;
 }
 
+.details-table .person-title {
+  display: block;
+  max-width: 6.5rem;
+  margin-left: auto;
+  text-overflow: ellipsis;
+}
+
 .details-actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
-  margin-top: auto;
 }
 
 /* Dotted line = tap to see what this means. */
@@ -609,14 +864,13 @@ button {
   line-height: 1.2;
 }
 
+.action-button:disabled {
+  opacity: 0.35;
+}
+
 .action-quiet {
   background: var(--key);
   color: var(--ink);
-}
-
-.action-note {
-  font-size: 0.8125rem;
-  font-weight: 500;
 }
 
 /* ── Explanation sheet ─────────────────────────────────────────────────── */
@@ -669,10 +923,6 @@ button {
   .action-button {
     min-height: 2.875rem;
   }
-
-  .action-note {
-    display: none;
-  }
 }
 
 /* ── Sideways, phone or iPad: answer and values left, panel right ──────── */
@@ -690,16 +940,38 @@ button {
     padding-top: 0.375rem;
   }
 
-  .area-details {
-    padding-top: 0.75rem;
-  }
-
-  .details-actions {
-    margin-top: 0.75rem;
+  .details-scroll {
+    padding-top: 0.375rem;
   }
 
   .details-table {
     font-size: 0.9375rem;
+  }
+
+  .area-start {
+    flex-flow: row wrap;
+    align-content: center;
+    align-items: stretch;
+  }
+
+  .start-title,
+  .area-start > p {
+    width: 100%;
+  }
+
+  .say-button,
+  .type-choice,
+  .area-start[data-voice] .type-choice {
+    flex: 1;
+    height: min(24rem, 55dvh);
+  }
+
+  .type-choice {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .area-start[data-voice] .type-choice {
+    grid-template-rows: auto minmax(0, 1fr);
   }
 }
 
@@ -773,7 +1045,8 @@ button {
   padding: 0.75rem;
 }
 
-.phone-shell[data-sharing] .area-details {
+.phone-shell[data-sharing] .details-scroll,
+.phone-shell[data-sharing] .slider {
   overflow: visible;
   padding-top: 0;
 }
