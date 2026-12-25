@@ -378,10 +378,16 @@ function toStored(text: string, kind: Kind) {
 
 /* ── Changing the board ────────────────────────────────────────────────── */
 
-function patchPerson(board: Board, role: Role, patch: Partial<Person>): Board {
+/** Everything about one person at once, which is how spoken cases are filled in. */
+export function putPerson(board: Board, role: Role, slot: number, person: Person): Board {
   const side = board[role]
-  const slots = side.slots.map((slot, i) => (i === side.index ? { ...slot, ...patch } : slot))
+  const label = person.label.slice(0, LABEL_MAX_LENGTH)
+  const slots = side.slots.map((old, i) => (i === slot ? { ...person, label } : old))
   return { ...board, [role]: { ...side, slots } }
+}
+
+function patchPerson(board: Board, role: Role, patch: Partial<Person>): Board {
+  return putPerson(board, role, board[role].index, { ...personOf(board, role), ...patch })
 }
 
 function storeNumber(board: Board, cell: Cell, value: number | null): Board {

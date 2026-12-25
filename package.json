@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0 --port 43210",
-    "test": "node --experimental-strip-types --test src/lib/phm.test.ts src/lib/board.test.ts src/lib/purchases/entitlement.test.ts",
+    "test": "node --experimental-strip-types --test src/lib/phm.test.ts src/lib/board.test.ts src/lib/purchases/entitlement.test.ts src/lib/voice/understand.test.ts src/lib/voice/talk.test.ts",
     "build": "next build",
     "build:ios": "NEXT_PUBLIC_BASE_PATH= next build && npx cap sync ios",
     "cap:sync": "npx cap sync ios",

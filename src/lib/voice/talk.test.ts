@@ -1,0 +1,341 @@
+import assert from "node:assert/strict"
+import { describe, it } from "node:test"
+
+import {
+  FIELDS,
+  boardReducer,
+  createBoard,
+  matchPeople,
+  usedSlots,
+  type Field,
+  type Role,
+} from "../board.ts"
+import { matchDonorRecipient } from "../phm.ts"
+import {
+  dice,
+  makeCase,
+  makePerson,
+  sayAge,
+  sayHeight,
+  saySex,
+  sayValues,
+  sayWeight,
+  type Dice,
+  type Truth,
+} from "./spoken-cases.ts"
+import { answer, openTalk, type Talk } from "./talk.ts"
+import { personAt } from "./understand.ts"
+
+/** Runs a conversation: what the person says, then what DonorMan must reply. */
+function converse(lines: [said: string, reply: string][], start = openTalk(createBoard()).talk): Talk {
+  let talk = start
+  for (const [said, expected] of lines) {
+    const reply = answer(talk, said)
+    assert.equal(reply.say, expected, `after “${said}”`)
+    talk = reply.talk
+  }
+  return talk
+}
+
+/** The state after a few sentences, when the replies are tested elsewhere. */
+const after = (...lines: string[]) =>
+  lines.reduce((talk, said) => answer(talk, said).talk, openTalk(createBoard()).talk)
+
+const PAIR = "Donor 40 female 5'7 70 kilos, recipient 52 male 5'10 90 kilos"
+const MANY =
+  "The Miami donor is 35, male, 6 feet, 180 pounds. The Georgia donor is a 40-year-old female, 5'4\", 130 pounds. The Tampa donor is 28, male, 6'3\", 240 pounds. Recipient John, 52, male, 5'10\", 200 pounds. Recipient Bill, 60, male, 5'8\", 165 pounds."
+
+describe("a whole case by voice", () => {
+  it("thanks them, reads it back, asks about the odd weight, checks, then gives the PHM", () => {
+    converse([
+      [
+        "I've got a 52-year-old male, 5'10\", 200 kilos, and I've got 2 possible donors, a female donor 40 years old 5'7\" 70 kilos and a male donor 33 years old 6 feet 80 kilos",
+        "Thank you. The recipient: 52-year-old man, 5 foot 10. The first donor: 40-year-old woman, 5 foot 7, 70 kilos. The second donor: 33-year-old man, 6 feet, 80 kilos. Is the recipient’s weight 200 kilos, or 200 pounds?",
+      ],
+      ["Pounds.", "Got it. 200 pounds. Is everything right?"],
+      ["Yes.", "PHM ratios: the first donor, 0.72, severely undersized; the second donor, 0.97, acceptable size."],
+    ])
+  })
+
+  it("asks for what is missing, one person at a time", () => {
+    converse([
+      ["I have this donor and 2 recipients", "Thank you. Tell me about the donor: sex, age, height and weight."],
+      ["She's 40, 5 foot 7", "Got it. 40-year-old woman, 5 foot 7. How much does the donor weigh?"],
+      ["70 kilos", "Thank you. 70 kilos. Now tell me about the first recipient."],
+      [
+        "John is 52, 5'10\", 90 kilos. Bill is a 60-year-old man, 5'8\", 80 kilos",
+        "Got it. John: 52 years old, 5 foot 10, 90 kilos. Bill: 60-year-old man, 5 foot 8, 80 kilos. Is John a man or a woman?",
+      ],
+      ["a man", "Thank you. Man. Is everything right?"],
+      ["yes that's right", "PHM ratios: John, 0.72, severely undersized; Bill, 0.79, undersized."],
+      ["Bill", "The PHM ratio for Bill and the donor is 0.79, undersized."],
+    ])
+  })
+
+  it("never gives a PHM before someone has checked the values", () => {
+    const talk = after(PAIR)
+    assert.equal(talk.stage, "check")
+    const early = answer(talk, "what's the PHM")
+    assert.equal(early.say, "Let me check first. Is everything right?")
+    assert.equal(early.talk.stage, "check")
+    assert.equal(answer(talk, "yes").say, "The PHM ratio is 0.72, severely undersized.")
+  })
+
+  it("checks again after every change", () => {
+    converse(
+      [
+        ["no", "What should I change? For example, say: the donor is 41 years old."],
+        ["the donor is 41", "Got it. The donor: 41 years old. Is everything right?"],
+        ["yes, but the recipient is 5'11", "Thank you. The recipient: 5 foot 11. Is everything right?"],
+        ["that's not right", "What should I change? For example, say: the donor is 41 years old."],
+        ["correct", "The PHM ratio is 0.71, severely undersized."],
+        ["the donor weighs 80 kilos", "Got it. The donor: 80 kilos. Is everything right?"],
+      ],
+      after(PAIR)
+    )
+  })
+})
+
+describe("asking for any pair", () => {
+  const talk = after(MANY, "yes")
+
+  it("points to the table when there are many pairs", () => {
+    assert.equal(
+      answer(after(MANY), "yes").say,
+      "All 6 combinations are on the screen. Ask for any pair, like John and the Miami donor, or say: read them all."
+    )
+  })
+
+  it("answers by name and turns the screen to that pair", () => {
+    const reply = answer(talk, "Bill against the Tampa donor")
+    assert.equal(reply.say, "The PHM ratio for Bill and the Tampa donor is 1.36, oversized.")
+    const { board } = reply.talk.people
+    assert.deepEqual([board.recipient.index, board.donor.index], [1, 2])
+  })
+
+  it("keeps the other person for a follow-up", () => {
+    converse(
+      [
+        ["John with the Miami donor", "The PHM ratio for John and the Miami donor is 0.97, acceptable size."],
+        ["and Georgia?", "The PHM ratio for John and the Georgia donor is 0.63, severely undersized."],
+        ["and Bill?", "The PHM ratio for Bill and the Georgia donor is 0.72, severely undersized."],
+      ],
+      talk
+    )
+  })
+
+  it("reads one person against everyone, or the whole table", () => {
+    assert.equal(
+      answer(talk, "what's the PHM for John?").say,
+      "PHM ratios for John: the Miami donor, 0.97, acceptable size; the Georgia donor, 0.63, severely undersized; the Tampa donor, 1.19, acceptable size."
+    )
+    assert.match(answer(talk, "read them all").say, /^PHM ratios\. With the Miami donor: John, 0\.97.*Bill, 1\.36, oversized\.$/)
+  })
+
+  it("leaves the choice to them", () => {
+    assert.equal(
+      answer(talk, "which one is best?").say.startsWith("That choice is yours. "),
+      true
+    )
+    assert.equal(
+      answer(talk, "should we take the Miami heart?").say,
+      "That choice is yours. PHM ratios with the Miami donor: John, 0.97, acceptable size; Bill, 1.11, acceptable size."
+    )
+  })
+
+  it("repeats a value when asked", () => {
+    assert.equal(answer(talk, "how much does John weigh?").say, "John: 200 pounds.")
+    assert.equal(answer(talk, "how old is the Georgia donor").say, "The Georgia donor: 40 years old.")
+  })
+
+  it("warns about children", () => {
+    const child = after("donor 12 year old boy 5 feet 90 pounds, recipient 10 year old girl 4'8 75 pounds")
+    assert.equal(
+      answer(child, "yes").say,
+      "The PHM ratio is 1.34, oversized. Caution: PHM is not validated for pediatric recipients."
+    )
+  })
+})
+
+describe("changing course", () => {
+  it("undoes the last thing said", () => {
+    converse(
+      [
+        ["the donor weighs 80 kilos", "Got it. The donor: 80 kilos. Is everything right?"],
+        ["undo", "Okay, I took that back. Is everything right?"],
+        ["yes", "The PHM ratio is 0.72, severely undersized."],
+      ],
+      after(PAIR)
+    )
+  })
+
+  it("starts over, and can take that back", () => {
+    const cleared = answer(after(PAIR), "start over")
+    assert.equal(cleared.say, "Okay, a new case. Tell me about the donor and the recipient, in any order.")
+    assert.deepEqual(usedSlots(cleared.talk.people.board, "donor"), [])
+    const back = answer(cleared.talk, "undo").talk
+    assert.deepEqual(usedSlots(back.people.board, "donor"), [0])
+  })
+
+  it("removes and swaps people, and reads swapped values again", () => {
+    const removed = answer(after(MANY, "yes"), "remove the Georgia donor")
+    assert.equal(removed.say, "Okay, I removed the Georgia donor. Is everything right?")
+    assert.deepEqual(usedSlots(removed.talk.people.board, "donor"), [0, 2])
+    assert.equal(
+      answer(after(PAIR), "swap them").say,
+      "Okay, swapped. The donor: 52-year-old man, 5 foot 10, 90 kilos. The recipient: 40-year-old woman, 5 foot 7, 70 kilos. Is everything right?"
+    )
+  })
+
+  it("moves someone to the other side", () => {
+    const reply = answer(after("John is a 52-year-old male, 5'10\", 90 kilos", "a donor"), "no, John is a recipient")
+    assert.deepEqual(usedSlots(reply.talk.people.board, "donor"), [])
+    assert.deepEqual(usedSlots(reply.talk.people.board, "recipient"), [0])
+  })
+
+  it("rests when a value is not known, and carries on later", () => {
+    const talk = after("Donor 40 female 5'7 70 kilos, recipient 52 male 5'10")
+    const rest = answer(talk, "I don't know")
+    assert.equal(rest.listen, false)
+    assert.equal(rest.say, "Okay. I can’t work out the PHM without that. Tell me when you have it.")
+    assert.equal(answer(rest.talk, "90 kilos").say, "Got it. 90 kilos. Is everything right?")
+  })
+
+  it("leaves out someone whose value nobody knows", () => {
+    const talk = after("Donor 40 female 5'7 70 kilos, recipient John 52 male 5'10 90 kilos, recipient Bill 60 male 5'8")
+    assert.equal(answer(talk, "I don't know").say, "Okay. Is everything right?")
+  })
+
+  it("stops waiting for people who are not coming", () => {
+    const talk = after("I have 3 recipients. John is a 52-year-old male, 5'10\", 90 kilos")
+    assert.equal(answer(talk, "that's all").say, "Okay. Now tell me about the donor.")
+  })
+
+  it("stops, waits, helps and repeats", () => {
+    const talk = after(PAIR, "yes")
+    assert.deepEqual([answer(talk, "stop").say, answer(talk, "stop").listen], ["", false])
+    assert.equal(answer(talk, "thank you").listen, false)
+    assert.equal(answer(talk, "say that again").say, "The PHM ratio is 0.72, severely undersized.")
+    assert.equal(answer(after("the donor is 40"), "hold on").say, "Take your time.")
+    assert.match(answer(after(), "help").say, /in any order\. You can give them names\./)
+  })
+})
+
+describe("when it is not clear", () => {
+  it("finds out what a number is, step by step", () => {
+    converse(
+      [
+        ["no, 41", "Got it. Who do you mean: the donor, or the recipient?"],
+        ["the donor", "Thank you. Is 41 the donor’s age, or weight?"],
+        ["age", "Got it. 41 years old. Is everything right?"],
+      ],
+      after(PAIR)
+    )
+  })
+
+  it("says so instead of guessing", () => {
+    assert.equal(
+      answer(after(), "bananas").say,
+      "Sorry, I didn’t get that. Tell me about the donor and the recipient, in any order."
+    )
+  })
+
+  it("does not thank them for something it cannot use", () => {
+    assert.equal(answer(after(), "the donor is 3 years old").say, "Sorry. I can only use ages 5 to 80. How old is the donor?")
+  })
+
+  it("asks which side people are on", () => {
+    converse([
+      ["John is 52 and Bill is 60", "Thank you. John: 52 years old. Bill: 60 years old. Are John and Bill donors or recipients?"],
+      ["they're both recipients", "Got it. What are John’s sex, height and weight?"],
+    ])
+  })
+})
+
+/* ── A made-up doctor who forgets things and answers the questions ─────── */
+
+const SAY = { sex: saySex, age: sayAge, height: sayHeight, weight: sayWeight }
+
+const metrics = (person: Truth) => ({
+  sex: person.sex,
+  ageYears: person.age,
+  heightM: "cm" in person.height ? person.height.cm / 100 : (person.height.inches * 0.0254),
+  weightKg: person.weight.unit === "kg" ? person.weight.amount : person.weight.amount / 2.2046226218,
+})
+
+/** What the doctor says next, judging only by what DonorMan just asked. */
+function doctor(talk: Talk, people: Record<Role, Truth[]>, d: Dice): string {
+  if (talk.stage === "check") return d.pick(["yes", "that's right", "correct", "yep, everything is right"])
+  const { asked } = talk
+  assert.ok(asked, `nothing to answer: ${talk.question}`)
+  const { who, fields, doubt } = asked
+  if (who.role === null) {
+    const { sex, ageYears } = personAt(talk.people, who)
+    const isDonor = people.donor.some((one) => one.sex === sex && one.age === ageYears)
+    return isDonor ? d.pick(["a donor", "the donor", "donor"]) : d.pick(["recipient", "the recipient"])
+  }
+  const person = people[who.role][who.slot]
+  assert.ok(person, `asked about a ${who.role} who does not exist: ${talk.question}`)
+  if (doubt?.about === "unit") return person.weight.unit === "kg" ? "kilos" : "pounds"
+  if (fields.length === FIELDS.length) return sayValues(person, d)
+  const [first, ...rest] = d.shuffle(fields).map((field) => SAY[field](person, d))
+  // Now and then one is forgotten again, or answered with a bare number.
+  if (fields.length === 1 && fields[0] === "age" && d.next() < 0.5) return String(person.age)
+  return d.next() < 0.2 ? first : [first, ...rest].join(", ")
+}
+
+describe("made-up conversations", () => {
+  it("always end with the right PHM for every pair", () => {
+    for (let seed = 1; seed <= 600; seed += 1) {
+      const d = dice(seed)
+      const everybody = d.next() < 0.5 ? makeCase(d) : [makePerson(d, "donor", null), makePerson(d, "recipient", null)]
+      const people = {
+        donor: everybody.filter(({ role }) => role === "donor"),
+        recipient: everybody.filter(({ role }) => role === "recipient"),
+      }
+      const count = (role: Role) => `${people[role].length} ${role}${people[role].length > 1 ? "s" : ""}`
+      const told: Partial<Record<Role, number>> = {}
+      const opening = everybody.slice(0, d.int(0, everybody.length)).map((person) => {
+        const nth = (told[person.role] = (told[person.role] ?? 0) + 1)
+        const some = d.shuffle<Field>(FIELDS).slice(0, d.int(1, 4))
+        const which = people[person.role].length > 1 ? `${person.role} number ${nth}` : `the ${person.role}`
+        return `${which} is ${some.map((field) => SAY[field](person, d)).join(", ")}`
+      })
+      const lines = [`I have ${count("donor")} and ${count("recipient")}. ${opening.join(". ")}`]
+      let talk = openTalk(createBoard()).talk
+      while (talk.stage !== "result") {
+        assert.ok(lines.length < 60, `never finished:\n${lines.join("\n")}`)
+        const reply = answer(talk, lines[lines.length - 1])
+        talk = reply.talk
+        lines.push(reply.say)
+        if (talk.stage !== "result") lines.push(doctor(talk, people, d))
+      }
+      people.donor.forEach((donor, i) => {
+        people.recipient.forEach((recipient, j) => {
+          const { board } = talk.people
+          const match = matchPeople(board.recipient.slots[j], board.donor.slots[i])
+          const truth = matchDonorRecipient(metrics(recipient), metrics(donor))
+          assert.ok(
+            match && Math.abs(match.phmRatio - truth.phmRatio) < 0.002,
+            `case ${seed}, donor ${i + 1} and recipient ${j + 1}: ${match?.phmRatio}, not ${truth.phmRatio}\n${lines.join("\n")}`
+          )
+        })
+      })
+    }
+  })
+})
+
+describe("starting from what was typed", () => {
+  it("asks only for what is missing", () => {
+    let board = boardReducer(createBoard(), { type: "begin", first: "donor" })
+    board = boardReducer(board, { type: "sex", sex: "female" })
+    assert.equal(openTalk(board).say, "What are the donor’s age, height and weight?")
+  })
+
+  it("just listens when everything is already there", () => {
+    const { board } = after(PAIR).people
+    const reply = openTalk(board)
+    assert.deepEqual([reply.say, reply.listen, reply.talk.stage], ["", true, "result"])
+    assert.equal(answer(reply.talk, "what's the PHM?").say, "The PHM ratio is 0.72, severely undersized.")
+  })
+})
