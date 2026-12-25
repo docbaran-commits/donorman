@@ -14,7 +14,7 @@ export default function PrivacyPage() {
         <p className="font-heading text-3xl text-stone-900">DonorMan</p>
         <h1 className="mt-2 text-2xl font-bold tracking-tight">Privacy Policy</h1>
         <p className="mt-2 text-sm text-stone-600">
-          Effective date: December 20, 2026 · App ID{" "}
+          Effective date: December 25, 2026 · App ID{" "}
           <code className="rounded bg-white/70 px-1.5 py-0.5 text-[0.85em]">
             com.docbaran.donorman
           </code>
@@ -26,9 +26,9 @@ export default function PrivacyPage() {
             <p>
               DonorMan is a clinical calculator. It does{" "}
               <strong>not</strong> collect, store, sell, or share personal data.
-              Calculations run on your device. Optional labels stay on the phone
-              for your own use and are never sent to the publisher. There is no
-              account, no login, and no analytics.
+              Calculations run on your device, and so does speech recognition.
+              Nothing you type or say leaves it unless you send a picture of the
+              results yourself. There is no account, no login, and no analytics.
             </p>
           </section>
 
@@ -40,7 +40,8 @@ export default function PrivacyPage() {
             <ul className="list-disc space-y-1 pl-5">
               <li>Names, contact details, or identifiers</li>
               <li>Health records or patient identifiers</li>
-              <li>Location, photos, contacts, or microphone/camera data</li>
+              <li>Recordings of your voice, or the text made from them</li>
+              <li>Location, photos, contacts, or camera data</li>
               <li>Usage analytics, crash reports, or advertising IDs</li>
               <li>
                 Payment card numbers. Optional App Store purchases are handled
@@ -54,16 +55,12 @@ export default function PrivacyPage() {
               Information you enter
             </h2>
             <p>
-              You may enter sex, age, height, and weight for a recipient and a
-              donor so the app can compute predicted heart mass (PHM), BMI, and
-              body surface area.
+              You may type or say the sex, age, height, and weight of recipients
+              and donors so the app can compute predicted heart mass (PHM), BMI,
+              and body surface area. You may also give each of them a name. A
+              name is optional, free text for your own use.
             </p>
-            <p>
-              You may also type an optional Label for each recipient and each
-              donor, such as Recipient A or Donor A. A label is free text for
-              your own use.
-            </p>
-            <p>Those values, including labels:</p>
+            <p>Those values, including names:</p>
             <ul className="list-disc space-y-1 pl-5">
               <li>Stay on your device for the current session</li>
               <li>Are not uploaded to a server</li>
@@ -77,11 +74,34 @@ export default function PrivacyPage() {
                 persist them)
               </li>
             </ul>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-stone-900">
+              Talking to DonorMan
+            </h2>
             <p>
-              Labels are only for your use. No label, and no other information
-              you type into the calculator, goes back to the publisher. Labels
-              are never transmitted and never leave the phone. DonorMan does not
-              send them to a server, to Apple, or to any other service.
+              On iOS 26 or later you can speak instead of type. The app uses the
+              microphone only after you tap the microphone button, and it asks
+              for your permission first.
+            </p>
+            <p>
+              Your speech is turned into text on your device by Apple’s
+              on-device speech recognition. DonorMan does not record it. Neither
+              the sound nor the text is sent to the publisher, to Apple, or to
+              any other service.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-lg font-bold text-stone-900">
+              Sending the results
+            </h2>
+            <p>
+              You can send a picture of the results. It is made on your device,
+              it shows the values you entered, and you choose whether it shows
+              the names. It goes only where you send it, with the app you pick,
+              such as Messages or Mail. The publisher does not receive it.
             </p>
           </section>
 
@@ -90,6 +110,11 @@ export default function PrivacyPage() {
             <p>
               PHM, BMI, and BSA are computed locally. DonorMan does not require a
               network connection to calculate results.
+            </p>
+            <p>
+              The first time you talk to DonorMan, your device may download a
+              speech model from Apple. That download contains nothing you
+              entered or said.
             </p>
             <p>
               The optional web / PWA version may load static assets from the
@@ -108,8 +133,8 @@ export default function PrivacyPage() {
             </p>
             <p>
               The iOS app can offer a free trial and a one-time unlock through
-              Apple In-App Purchase.               Apple processes that purchase. Calculator
-              inputs, including sex, age, height, weight, and labels, are not
+              Apple In-App Purchase. Apple processes that purchase. Calculator
+              inputs, including sex, age, height, weight, and names, are not
               sent to Apple or to any purchase or analytics service.
             </p>
           </section>

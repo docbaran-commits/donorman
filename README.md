@@ -2,7 +2,7 @@
 
 Phone-first predicted heart mass (PHM) matching for heart transplant sizing.
 
-Enter **recipient** and **donor** sex, age, height, and weight on the built-in keypad. Each value moves on to the next by itself, and the answer stays on screen the whole time. Height and weight units are independent — for example feet/inches with kilograms, or centimeters with pounds.
+**Say it or type it.** Tell DonorMan the sex, age, height, and weight of the **donor** and the **recipient** in any order, or enter them on the built-in keypad, starting with whichever comes first. Height and weight units are independent — for example feet/inches with kilograms, or centimeters with pounds.
 
 ## What it shows
 
@@ -11,11 +11,20 @@ Enter **recipient** and **donor** sex, age, height, and weight on the built-in k
 - Caution when PHM is undersized (&lt; 0.86), severely undersized (&lt; 0.75) or oversized (&gt; 1.2)
 - Predicted heart mass (LV + RV), BMI and body surface area (DuBois) for each person
 - Donor ÷ recipient body weight
-- Up to three donors and three recipients side by side
+- Up to three donors and three recipients, by name, with a table of every pair
+- A picture of all of it to send to colleagues, with or without names (`src/lib/picture.ts`)
 
 Nothing is pre-filled, out-of-range numbers are refused rather than adjusted, and any label with a dotted line explains itself when tapped. Colors follow the device’s light or dark setting.
 
 Formulas follow the adult MESA-based equations used by UNOS / ISHLT PHM calculators.
+
+## Talking to DonorMan
+
+On iOS 26 or later DonorMan listens and talks back: it reads back what it heard, asks for whatever is missing, and gives the PHM ratio once the values are confirmed. It never advises. Everything happens on the phone.
+
+- `src/lib/voice/` — what the words mean (`understand.ts`), what to say next (`talk.ts`), and taking turns (`assistant.ts`). No phone needed, so all of it is tested with `npm test`.
+- `ios/App/App/Voice/` — Apple’s on-device `SpeechAnalyzer` and the phone’s voices, connected through `src/lib/voice/iphone.ts`.
+- `scripts/voice-check/` — a hearing test on a Mac: its voices read test cases aloud, and the app’s own listening code has to understand them. Push a tag such as `voice-check-1` to run it on Codemagic.
 
 ## Run locally
 

@@ -7,8 +7,11 @@ export type TermId =
   | "weight-ratio"
   | "bmi"
   | "bsa"
+  | "voice"
   | "compare"
   | "label"
+  | "share"
+  | "privacy"
 
 export type Term = {
   id: TermId
@@ -95,23 +98,49 @@ export const TERMS: Record<TermId, Term> = {
       },
     ],
   },
+  voice: {
+    id: "voice",
+    title: "Talking to DonorMan",
+    plain:
+      "Tap the microphone and say what you know, in any order and in any units. DonorMan reads it back, asks for whatever is missing, and gives the PHM ratio once you say it is right. It needs iOS 26 or later. Some things you can say:",
+    read: [
+      { value: "“John and Miami”", meaning: "The PHM ratio for that pair" },
+      { value: "“Read them all”", meaning: "Every pair, out loud" },
+      { value: "“The donor is 41”", meaning: "Changes a value" },
+      { value: "“Undo”", meaning: "Takes back the last thing you said" },
+      { value: "“Send it”", meaning: "A picture for your colleagues" },
+      { value: "“Start over”", meaning: "A new case" },
+    ],
+  },
   compare: {
     id: "compare",
-    title: "Comparing donors or recipients",
+    title: "Several donors or recipients",
     plain:
-      "Tap “+ Compare” to add up to three donors and three recipients, then tap A, B or C to switch. The PHM ratio always compares the two you have showing.",
+      "There is room for three of each. Tap “+ Donor” or “+ Recipient” to add one. The table shows the PHM ratio of every pair: tap a square to see that pair at the top. You can also swipe from one person to the next, or tap A, B or C.",
   },
   label: {
     id: "label",
-    title: "Label",
+    title: "Names",
     plain:
-      "An optional note for your own use. It is erased when the app closes. If you share a result, the label is visible in the picture.",
+      "Tap “Add name” to call someone Miami or John, so you can tell them apart and ask for them by name. A name is optional.",
+  },
+  share: {
+    id: "share",
+    title: "Sending the results",
+    plain:
+      "Tap the button at the top right, or say “Send it”. Your colleagues get a picture with the PHM ratio of every pair and the numbers behind it, by message, email or however you like. You choose whether the names are in it.",
+  },
+  privacy: {
+    id: "privacy",
+    title: "What leaves this phone",
+    plain:
+      "Nothing, unless you send a picture yourself. Your speech is turned into text on this phone, and the numbers and names are erased when the app closes. The first time you talk, the phone may download a speech model from Apple.",
   },
 }
 
 export const GUIDE_SECTIONS: { title: string; terms: TermId[] }[] = [
   { title: "The answer", terms: ["phm-ratio"] },
+  { title: "Using the app", terms: ["voice", "compare", "label", "share", "privacy"] },
   { title: "How the hearts are estimated", terms: ["heart-mass", "ventricles"] },
   { title: "Other size checks", terms: ["weight-ratio", "bmi", "bsa"] },
-  { title: "Using the app", terms: ["compare", "label"] },
 ]

@@ -18,7 +18,7 @@ Paste these fields into **App Store Connect → DonorMan → App Store → iOS A
 ## Promotional text (≤170 chars, updatable anytime)
 
 ```
-Fast predicted heart mass (PHM) matching for donor and recipient sizing—BMI, BSA, and caution flags when the graft is undersized or oversized.
+Say it or type it: predicted heart mass (PHM) for every donor and recipient, with caution flags when the graft is undersized or oversized.
 ```
 
 ## Description
@@ -26,7 +26,14 @@ Fast predicted heart mass (PHM) matching for donor and recipient sizing—BMI, B
 ```
 DonorMan helps transplant clinicians size donor hearts to recipients using predicted heart mass (PHM).
 
-Enter sex, age, height, and weight for the recipient and the donor. Units are independent—use ft/in with kg, or cm with lb, as you prefer.
+SAY IT OR TYPE IT
+Tell DonorMan the sex, age, height, and weight of the donor and the recipient, in any order and in any units. It reads back what it heard, asks for whatever is missing, and gives the PHM ratio out loud in the voice you choose. Or type: a big built-in keypad walks you through eight values.
+
+SEVERAL DONORS, SEVERAL RECIPIENTS
+Up to three of each, by name, with a table of every combination. Tap or ask for any pair.
+
+SEND IT TO YOUR COLLEAGUES
+One clear picture with every pair and the numbers behind it, with or without names.
 
 WHAT YOU SEE
 • Predicted heart mass (LV + RV) for recipient and donor
@@ -35,7 +42,10 @@ WHAT YOU SEE
 • Percent difference vs the recipient (UNOS online calculator convention)
 • Caution when PHM is undersized (< 0.86) or oversized (> 1.2)
 
-Built for the middle of the night: the answer stays at the top in large type, a big built-in keypad walks you through eight values, and dark mode is easy on the eyes. Tap any label to see what it means.
+Built for the middle of the night: the answer stays at the top in large type, and dark mode is easy on the eyes. Tap any label to see what it means.
+
+PRIVATE
+Everything happens on your device, speech recognition included. Nothing leaves it unless you send the picture yourself. Talking to DonorMan needs iOS 26 or later.
 
 Formulas follow the adult MESA-based equations used by common UNOS / ISHLT PHM calculators.
 
@@ -59,8 +69,9 @@ Initial release of DonorMan for iPhone and iPad.
 • Predicted heart mass matching for donor and recipient
 • BMI and DuBois BSA for each person
 • Undersize / oversize caution bands
-• Guided entry with a built-in keypad, in light or dark mode
-• Compare up to three donors
+• Say it or type it, in light or dark mode
+• Up to three donors and three recipients, with a table of every pair
+• Send the results as a picture
 ```
 
 ## Support & URLs
@@ -90,7 +101,7 @@ In **App Store Connect → App Privacy**:
 - **Data collection:** Data Not Collected
 - No tracking; no linked-to-user data; no used-for-tracking data
 
-Rationale: calculator inputs and optional labels stay on-device for the session, are not persisted or uploaded, and are never sent to the publisher. Labels are only for the user’s use and never leave the phone.
+Rationale: calculator inputs, optional names, and speech are handled on the device for the session, are not persisted or uploaded, and are never sent to the publisher. Speech uses Apple’s on-device recognition (SpeechAnalyzer). The only thing that can leave the phone is a picture the user chooses to send with the iOS share sheet.
 
 ## Review notes (for App Review)
 
@@ -101,7 +112,9 @@ No login. No account. No network calls for calculation—values are computed on 
 
 The iOS app is a free download with a 30-day trial started by the free non-consumable “30-day Trial” (com.docbaran.donorman.trial30). Permanent access is the non-consumable com.docbaran.donorman.unlock. There is no subscription. Use Restore Purchases on the trial or unlock screen. Trial timing uses the StoreKit original purchase date.
 
-To try the app: start the trial, then follow the prompts to enter sex, age, height and weight, first for the recipient and then for the donor. The PHM ratio and its verdict appear at the top when the last value is entered. Tap any value to change it.
+To try the app by typing: start the trial, tap “Recipient first” or “Donor first”, then follow the prompts to enter sex, age, height and weight for both. The PHM ratio and its verdict appear at the top when the last value is entered. Tap any value to change it.
+
+To try it by voice (iOS 26 or later): tap “Say it”, allow the microphone, and say “The donor is 40, female, 5 foot 7, 70 kilos. The recipient is 55, male, 5 foot 7, 70 kilos.” DonorMan reads it back and asks whether everything is right. Say “Yes” to hear the PHM ratio. The microphone is used only after that tap, and speech is recognized on the device.
 
 Example: recipient male, 55, 5′7″, 70 kg; donor female, 40, 5′7″, 70 kg gives 0.85, Undersized. Change the donor weight to 80 kg and it reads 0.92, Acceptable size.
 ```

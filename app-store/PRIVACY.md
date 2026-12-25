@@ -1,12 +1,12 @@
 # Privacy Policy — DonorMan
 
-**Effective date:** December 20, 2026  
+**Effective date:** December 25, 2026  
 **App:** DonorMan (`com.docbaran.donorman`)  
 **Developer:** David Baran
 
 ## Summary
 
-DonorMan is a clinical calculator. It does **not** collect, store, sell, or share personal data. Calculations run on your device. Optional labels stay on the phone for your own use and are never sent to the publisher. There is no account, no login, and no analytics.
+DonorMan is a clinical calculator. It does **not** collect, store, sell, or share personal data. Calculations run on your device, and so does speech recognition. Nothing you type or say leaves it unless you send a picture of the results yourself. There is no account, no login, and no analytics.
 
 ## Information the app does not collect
 
@@ -14,17 +14,16 @@ DonorMan does **not** collect:
 
 - Names, contact details, or identifiers
 - Health records or patient identifiers
-- Location, photos, contacts, or microphone/camera data
+- Recordings of your voice, or the text made from them
+- Location, photos, contacts, or camera data
 - Usage analytics, crash reports, or advertising IDs
 - Payment card numbers. Optional App Store purchases are handled by Apple; DonorMan does not receive card details
 
 ## Information you enter
 
-You may enter sex, age, height, and weight for a **recipient** and a **donor** so the app can compute predicted heart mass (PHM), BMI, and body surface area.
+You may type or say the sex, age, height, and weight of **recipients** and **donors** so the app can compute predicted heart mass (PHM), BMI, and body surface area. You may also give each of them a **name**. A name is optional, free text for your own use.
 
-You may also type an optional **Label** for each recipient and each donor, such as Recipient A or Donor A. A label is free text for your own use.
-
-Those values, including labels:
+Those values, including names:
 
 - Stay on your device for the current session
 - Are **not** uploaded to a server
@@ -32,11 +31,21 @@ Those values, including labels:
 - Are **not** saved to iCloud, HealthKit, or any cloud account by DonorMan
 - Are discarded when you leave or quit the app (the app does not persist them)
 
-Labels are only for your use. No label, and no other information you type into the calculator, goes back to the publisher. Labels are never transmitted and never leave the phone. DonorMan does not send them to a server, to Apple, or to any other service.
+## Talking to DonorMan
+
+On iOS 26 or later you can speak instead of type. The app uses the microphone only after you tap the microphone button, and it asks for your permission first.
+
+Your speech is turned into text on your device by Apple’s on-device speech recognition. DonorMan does not record it. Neither the sound nor the text is sent to the publisher, to Apple, or to any other service.
+
+## Sending the results
+
+You can send a picture of the results. It is made on your device, it shows the values you entered, and you choose whether it shows the names. It goes only where you send it, with the app you pick, such as Messages or Mail. The publisher does not receive it.
 
 ## Network use
 
 PHM, BMI, and BSA are computed locally. DonorMan does not require a network connection to calculate results.
+
+The first time you talk to DonorMan, your device may download a speech model from Apple. That download contains nothing you entered or said.
 
 The optional web / PWA version may load static assets (HTML, CSS, JavaScript, icons) from the hosting site when you open it in a browser. That hosting provider may see standard web server logs (for example IP address and user agent), which DonorMan does not control or combine with calculator inputs.
 
@@ -44,7 +53,7 @@ The optional web / PWA version may load static assets (HTML, CSS, JavaScript, ic
 
 DonorMan does not integrate advertising SDKs, analytics SDKs, social login, or crash-reporting services.
 
-The iOS app can offer a free trial and a one-time unlock through Apple In-App Purchase. Apple processes that purchase. Calculator inputs, including labels, are not sent to Apple or to any purchase or analytics service.
+The iOS app can offer a free trial and a one-time unlock through Apple In-App Purchase. Apple processes that purchase. Calculator inputs, including names, are not sent to Apple or to any purchase or analytics service.
 
 ## Children
 
