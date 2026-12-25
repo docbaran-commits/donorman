@@ -4,6 +4,7 @@
  */
 import {
   FIELDS,
+  SLOT_LETTERS,
   formatHeight,
   joinWords,
   missingFields,
@@ -32,7 +33,7 @@ import {
   type Who,
 } from "./understand.ts"
 
-const ORDINALS = ["first", "second", "third"]
+const ORDINALS = ["first", "second", "third", "fourth"]
 
 export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
@@ -62,6 +63,9 @@ export function nameOf(people: People, who: Who): string {
     who.slot === 0 && people.expected[who.role] < 2 && slotsOf(people, who.role).every((s) => s === 0)
   return alone ? `the ${who.role}` : `the ${ORDINALS[who.slot]} ${who.role}`
 }
+
+/** There is no room for another one. */
+export const sayFull = (role: Role) => `I can only hold ${SLOT_LETTERS.length} ${role}s.`
 
 function sayHeight({ heightM, heightUnit }: Person) {
   if (heightM === null) return ""

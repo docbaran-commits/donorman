@@ -34,8 +34,8 @@ export type Field = "sex" | "age" | "height" | "weight"
 
 export const ROLES: readonly Role[] = ["recipient", "donor"]
 export const FIELDS: readonly Field[] = ["sex", "age", "height", "weight"]
-/** Room for three recipients and three donors. Unused ones simply stay blank. */
-export const SLOT_LETTERS = ["A", "B", "C"] as const
+/** Room for four recipients and four donors. Unused ones simply stay blank. */
+export const SLOT_LETTERS = ["A", "B", "C", "D"] as const
 export const FEET_CHOICES = [3, 4, 5, 6, 7] as const
 export const LABEL_MAX_LENGTH = 80
 
@@ -54,7 +54,13 @@ export type Person = {
   label: string
 }
 
-export type Side = { slots: Person[]; index: number }
+export type Side = {
+  slots: Person[]
+  /** Who is shown. */
+  index: number
+  /** Who was shown before someone new was started, to go back to. */
+  back: number
+}
 export type Cell = { role: Role; field: Field }
 
 export type Draft = {
@@ -89,6 +95,8 @@ export type Action =
   | { type: "weight-unit"; unit: WeightUnit }
   | { type: "next" }
   | { type: "add"; role: Role }
+  /** Nobody is added after all. */
+  | { type: "cancel-add"; role: Role }
   /** Show another recipient, another donor, or a whole new pair. */
   | { type: "select"; recipient?: number; donor?: number }
   | { type: "label"; role: Role; label: string }
@@ -115,6 +123,7 @@ export function createBoard(like?: Board): Board {
   const side = (role: Role): Side => ({
     slots: SLOT_LETTERS.map(() => blankPerson(like && personOf(like, role))),
     index: 0,
+    back: 0,
   })
   return {
     first: like?.first ?? "recipient",
@@ -159,6 +168,11 @@ export function usedSlots(board: Board, role: Role): number[] {
 
 export function isEmptyBoard(board: Board) {
   return ROLES.every((role) => usedSlots(board, role).length === 0)
+}
+
+/** Whether someone was added next to others, with nothing entered about them yet. */
+export function isNewcomer(board: Board, role: Role) {
+  return isBlank(personOf(board, role)) && usedSlots(board, role).length > 0
 }
 
 /** What to call someone: their name, or "Donor", or "Donor B" when there are several. */
@@ -488,6 +502,9 @@ function chooseUnit(
   return { ...board, recipient: apply("recipient"), donor: apply("donor") }
 }
 
+export const selectPerson = (role: Role, slot: number): Action =>
+  role === "donor" ? { type: "select", donor: slot } : { type: "select", recipient: slot }
+
 export function boardReducer(board: Board, action: Action): Board {
   switch (action.type) {
     case "begin": {
@@ -552,12 +569,15 @@ export function boardReducer(board: Board, action: Action): Board {
 
     case "add": {
       const free = settle(board)[action.role].slots.findIndex(isBlank)
-      if (free < 0) return board
+      return free < 0 ? board : boardReducer(board, selectPerson(action.role, free))
+    }
+
+    case "cancel-add": {
       const { role } = action
-      return boardReducer(
-        board,
-        role === "donor" ? { type: "select", donor: free } : { type: "select", recipient: free }
-      )
+      const used = usedSlots(board, role)
+      if (used.length === 0) return board
+      const { back } = board[role]
+      return boardReducer(board, selectPerson(role, used.includes(back) ? back : used[0]))
     }
 
     case "select": {
@@ -566,7 +586,9 @@ export function boardReducer(board: Board, action: Action): Board {
       if (chosen.length === 0) return board
       const switched = { ...settled, draft: EMPTY_DRAFT }
       for (const role of chosen) {
-        switched[role] = { ...settled[role], index: action[role] ?? settled[role].index }
+        const side = settled[role]
+        const back = isBlank(side.slots[side.index]) ? side.back : side.index
+        switched[role] = { ...side, index: action[role] ?? side.index, back }
       }
       // Ask for the chosen person's gaps first, then anyone's. No gaps: the result.
       const gaps = chosen.flatMap((role) =>

@@ -41,6 +41,10 @@ public class DonorVoicePlugin: CAPPlugin, CAPBridgedPlugin {
             self, selector: #selector(soundChanged),
             name: NSNotification.Name.AVAudioEngineConfigurationChange, object: nil
         )
+        center.addObserver(
+            self, selector: #selector(voicesChanged),
+            name: AVSpeechSynthesizer.availableVoicesDidChangeNotification, object: nil
+        )
     }
 
     @objc private func leftTheApp() {
@@ -55,6 +59,11 @@ public class DonorVoicePlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc private func soundChanged() {
         Task { await voice?.soundChanged() }
+    }
+
+    /// Someone downloaded or deleted a voice in Settings.
+    @objc private func voicesChanged() {
+        notifyListeners("voices", data: [:])
     }
 
     @objc func getStatus(_ call: CAPPluginCall) {

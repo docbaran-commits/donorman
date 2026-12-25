@@ -255,7 +255,7 @@ class Listener {
 
   run(tokens: Token[], names: string[]): Heard {
     this.answerDoubt(tokens)
-    for (const part of findPeople(tokens, findItems(tokens, names))) {
+    for (const part of findPeople(tokens, findItems(tokens, names, this.asksForSomeone()))) {
       if (part.is === "count") this.countPeople(part.role, part.count, part.more)
       else this.readMention(part.mention)
     }
@@ -400,6 +400,13 @@ class Listener {
 
   /* ── Who is it? ──────────────────────────────────────────────────────── */
 
+  /** "Now tell me about the next donor." Then "Miami" on its own is an answer. */
+  private asksForSomeone() {
+    const { asked } = this
+    const wantsAll = !!asked?.who.role && !asked.doubt && asked.fields.length === FIELDS.length
+    return wantsAll && this.person(asked.who).label.trim() === ""
+  }
+
   private nameFits(who: Who, name: string | null) {
     const label = this.person(who).label.trim()
     return name === null || label === "" || samePerson(label, name)
@@ -477,6 +484,9 @@ class Listener {
     }
     const used = this.used(role).map((slot): Who => ({ role, slot }))
     const near = [this.recent, askedWho].find((who) => who?.role === role) ?? null
+    // "Now tell me about the next donor." So "the donor" is them, and nobody who is already here.
+    const isNewcomer = near !== null && !used.some((who) => sameWho(who, near))
+    if (isNewcomer && !m.fixed) return near
     if (m.other && used.length > 1) {
       const rest = used.filter((who) => !sameWho(who, near ?? this.people.focus))
       return rest.length === 1 ? rest[0] : rest

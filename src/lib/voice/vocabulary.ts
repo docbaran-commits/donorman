@@ -17,6 +17,9 @@ export const FILLERS = set(
   "should would um uh a : ="
 )
 
+/** "Um, it's John": what may come before a name that is the whole answer. */
+export const BEFORE_A_NAME = set("um uh er so ok okay well and then next it this that is 's the")
+
 export const LINKING_WORDS = set("is 's was are has have weighs weigh stands who whose")
 export const JOINING_WORDS = set("and then also plus")
 export const SENTENCE_ENDS = set(". ? ! ;")
@@ -24,6 +27,7 @@ export const SENTENCE_ENDS = set(". ? ! ;")
 export const DETERMINERS = set("a an another the this that these those my our his her their")
 export const FRESH_WORDS = set("another next new additional extra different more following")
 
+/** Up to one more than there is room for, so that a fifth can be turned away. */
 export const ORDINALS = new Map([
   ["first", 0],
   ["1st", 0],
@@ -33,6 +37,8 @@ export const ORDINALS = new Map([
   ["3rd", 2],
   ["fourth", 3],
   ["4th", 3],
+  ["fifth", 4],
+  ["5th", 4],
 ])
 
 /** "Donor B", including how speech-to-text spells a lone letter. */
@@ -46,6 +52,15 @@ export const LETTERS = new Map([
   ["sea", 2],
   ["d", 3],
   ["dee", 3],
+  ["e", 4],
+])
+
+/** "Donor two is 30" can arrive as "donor to is 30". */
+export const SOUNDS_LIKE = new Map([
+  ["won", 0],
+  ["to", 1],
+  ["too", 1],
+  ["for", 3],
 ])
 
 /** Words that describe a donor or recipient without being anyone's name. */
@@ -103,9 +118,12 @@ export const NOT_NAMES = set(
   "yet you your zero four five six seven eight nine ten all alright also actually about after again",
   "against almost already always around away back because been before being below between compare compared",
   "copy correct correction down during else end enough even exactly finally first second third fourth",
-  "five following good great hello hey hi hold however listen look looks make maybe mean meant new",
+  "fifth five following good great hello hey hi hold however listen look looks make maybe mean meant new",
   "number obviously perhaps possibly probably read ready right see show sorry start stop sure take tell",
   "that's think through today tomorrow tonight try versus vs wait want whatever yesterday donorman siri",
+  // Said to someone in the room, or to DonorMan
+  "absolutely awesome bye cancel cool definitely done excuse fine goodbye gotcha help hm hmm huh mhm mm",
+  "nah nevermind pause perfect repeat skip test testing undo understood wow",
   // Our own subject
   "age aged body boy candidate candidates case cm centimeters data donor donors doner donner fellow female",
   "feet foot gender gentleman girl guy guys heart height hearts inches info information kg kilo kilos",

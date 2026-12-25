@@ -150,32 +150,55 @@ export function PurchaseGate({ children }: { children: ReactNode }) {
       </div>
 
       {(mode === "loading" || mode === "start-trial" || mode === "locked") && (
-        <div className="purchase-screen" role="dialog" aria-modal="true" aria-labelledby="purchase-title">
+        <div
+          className="purchase-screen"
+          data-mode={mode}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="purchase-title"
+        >
           <div className="purchase-card">
-            <p className="font-heading text-[1.6rem] text-ink">DonorMan</p>
-            {mode === "loading" ? (
-              <p className="mt-3 text-muted">Checking purchase status…</p>
-            ) : (
-              <>
-                <h1 id="purchase-title" className="mt-2 text-[1.25rem] font-bold text-ink">
-                  {mode === "locked" ? "Trial ended" : "Start your free trial"}
-                </h1>
-                <p className="mt-3 text-[0.95rem] leading-relaxed text-ink">
-                  DonorMan is a free download with a {PURCHASE_CONFIG.trialDurationDays}-day free
-                  trial. During the trial the calculator is fully functional. When the trial ends,
-                  new calculations require a one-time purchase. There is no subscription and no
-                  automatic charge.
-                </p>
-                <ul className="mt-3 list-disc space-y-1 pl-5 text-[0.9rem] text-ink">
-                  <li>
-                    Trial: {trial?.displayName || PURCHASE_CONFIG.trialDisplayName}
-                    {trial?.displayPrice ? ` — ${trial.displayPrice}` : " — free"}
-                  </li>
-                  <li>
-                    Permanent access: {unlock?.displayPrice || "price loads from the App Store"}
-                  </li>
-                  <li>Values already entered stay on this device session and are not uploaded.</li>
-                </ul>
+            <div>
+              <p className="font-heading text-[1.6rem] text-ink">DonorMan</p>
+              <h1 id="purchase-title" className="mt-2 text-[1.25rem] font-bold text-ink">
+                {mode === "loading"
+                  ? "Checking purchase status…"
+                  : mode === "locked"
+                    ? "Trial ended"
+                    : "Start your free trial"}
+              </h1>
+              {mode !== "loading" && (
+                <>
+                  <p className="purchase-text mt-3">
+                    DonorMan is a free download with a {PURCHASE_CONFIG.trialDurationDays}-day free
+                    trial. During the trial the calculator is fully functional. When the trial ends,
+                    new calculations require a one-time purchase. There is no subscription and no
+                    automatic charge.
+                  </p>
+                  <ul className="purchase-text mt-3 list-disc space-y-1 pl-5">
+                    <li>
+                      Trial: {trial?.displayName || PURCHASE_CONFIG.trialDisplayName}
+                      {trial?.displayPrice ? ` — ${trial.displayPrice}` : " — free"}
+                    </li>
+                    <li>
+                      Permanent access: {unlock?.displayPrice || "price loads from the App Store"}
+                    </li>
+                    <li>Values already entered stay on this device session and are not uploaded.</li>
+                  </ul>
+                </>
+              )}
+            </div>
+            {mode !== "loading" && (
+              <div>
+                {/* Above the buttons, where it is in sight on every screen. */}
+                {notice && (
+                  <p className="mt-3 text-[0.9375rem] font-semibold text-ink" role="status">
+                    {notice}
+                  </p>
+                )}
+                {entitlement?.message && !notice && (
+                  <p className="mt-3 text-[0.85rem] text-muted">{entitlement.message}</p>
+                )}
                 {mode === "start-trial" && (
                   <button
                     type="button"
@@ -206,15 +229,7 @@ export function PurchaseGate({ children }: { children: ReactNode }) {
                 >
                   Restore Purchases
                 </button>
-                {notice && (
-                  <p className="mt-3 text-[0.85rem] font-semibold text-ink" role="status">
-                    {notice}
-                  </p>
-                )}
-                {entitlement?.message && !notice && (
-                  <p className="mt-3 text-[0.85rem] text-muted">{entitlement.message}</p>
-                )}
-              </>
+              </div>
             )}
           </div>
         </div>

@@ -19,15 +19,23 @@ export function useAssistant(board: Board, onBoard: (board: Board) => void, onSh
 
   useEffect(() => {
     let open = true
-    voiceStatus().then(
-      (next) => {
-        if (open) setStatus(next)
-      },
-      () => {}
-    )
-    const disconnect = connectVoice()
+    const look = () =>
+      void voiceStatus().then(
+        (next) => {
+          if (open) setStatus(next)
+        },
+        () => {}
+      )
+    // Someone may come back from Settings with a smoother voice.
+    const onReturn = () => {
+      if (!document.hidden) look()
+    }
+    look()
+    const disconnect = connectVoice(look)
+    document.addEventListener("visibilitychange", onReturn)
     return () => {
       open = false
+      document.removeEventListener("visibilitychange", onReturn)
       disconnect()
     }
   }, [])

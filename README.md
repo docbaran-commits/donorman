@@ -24,7 +24,6 @@ On iOS 26 or later DonorMan listens and talks back: it reads back what it heard,
 
 - `src/lib/voice/` — what the words mean (`understand.ts`), what to say next (`talk.ts`), and taking turns (`assistant.ts`). No phone needed, so all of it is tested with `npm test`.
 - `ios/App/App/Voice/` — Apple’s on-device `SpeechAnalyzer` and the phone’s voices, connected through `src/lib/voice/iphone.ts`.
-- `scripts/voice-check/` — a hearing test on a Mac: its voices read test cases aloud, and the app’s own listening code has to understand them. Push a tag such as `voice-check-1` to run it on Codemagic.
 
 ## Run locally
 

@@ -93,13 +93,16 @@ export function tokenize(line: string): Token[] {
     .replace(/''/g, '"')
     .replace(/[\u2010-\u2015\u2212]/g, "-")
     .replace(/\u00bd/g, " 1/2 ")
-    // "St. Louis" and "Mr. Lee" are not the ends of sentences.
+    // "St. Louis" and "Mr. Lee" are not the ends of sentences, and neither is "donor No. 2".
     .replace(/\b(St|Ft|Mt|Dr|Mr|Mrs|Ms)\.(?=\s+[A-Z])/g, "$1")
+    .replace(/\b(donor|recipient|patient|candidate) No\.(?=\s*\d)/gi, "$1 number ")
   const tokens: Token[] = []
-  for (const [, digits, letters, mark] of clean.matchAll(
-    /(\d+(?:\.\d+)?)|(\p{L}+(?:'\p{L}+)*)|(\S)/gu
+  for (const [, ordinal, digits, letters, mark] of clean.matchAll(
+    /(\d+(?:st|nd|rd|th)\b)|(\d+(?:\.\d+)?)|(\p{L}+(?:'\p{L}+)*)|(\S)/gu
   )) {
-    if (digits) tokens.push(number(Number(digits), digits))
+    // "The 2nd donor" and "the 25th" are not about the numbers 2 and 25.
+    if (ordinal) tokens.push(word(ordinal))
+    else if (digits) tokens.push(number(Number(digits), digits))
     else if (letters) tokens.push(...splitContraction(letters))
     else tokens.push({ kind: "mark", text: mark, raw: mark, value: NaN })
   }

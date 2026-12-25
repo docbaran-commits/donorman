@@ -81,17 +81,40 @@ actor VoiceConversation: VoiceService {
         course += 1
         let mine = course
         await endTurn()
-        guard mine == course, inConversation, let model else { return }
+        guard mine == course, inConversation else { return }
+        let model = try await speechModel()
+        guard mine == course, inConversation else { return }
 
         try openMicrophone()
         // From here on nothing that is said gets lost, even while the analyzer is starting.
         let sound = ear.open(in: model.format)
         let turn = SpeechTurn(number: number, model: model) { [notify] text in
             notify("heard", ["turn": number, "text": text])
+        } onLost: { [weak self] error in
+            Task { [weak self] in await self?.lost(turn: number, error) }
         }
         self.turn = turn
         _ = await warmUp?.value
-        try await turn.start(sound, words: words)
+        do {
+            try await turn.start(sound, words: words)
+        } catch {
+            // Too late to matter when something else has started since.
+            guard mine == course else { return }
+            throw trouble(after: error)
+        }
+    }
+
+    /// The recognizer gave up in the middle of a turn.
+    private func lost(turn number: Int, _ error: Error) {
+        guard turn?.number == number else { return }
+        notify("lost", ["turn": number, "trouble": trouble(after: error).rawValue])
+    }
+
+    /// The next turn starts afresh, because iOS may have taken the model away.
+    private func trouble(after error: Error) -> VoiceTrouble {
+        NSLog("DonorMan stopped listening: %@", String(describing: error))
+        model = nil
+        return SpeechModel.isMissing(error) ? .download : .failed
     }
 
     func finish() async throws -> String {

@@ -2,7 +2,16 @@ import assert from "node:assert/strict"
 import { afterEach, beforeEach, describe, it, mock } from "node:test"
 
 import { boardReducer, createBoard, usedSlots, type Board } from "../board.ts"
-import { Assistant, PhoneError, type Phone } from "./assistant.ts"
+import {
+  Assistant,
+  OFF,
+  PhoneError,
+  screenFor,
+  type Hearing,
+  type Phone,
+  type Session,
+  type Trouble,
+} from "./assistant.ts"
 import { answer, openTalk } from "./talk.ts"
 import { createEar, isOver, nobodySpoke, startTurn, waitFor } from "./turn.ts"
 
@@ -23,7 +32,7 @@ async function wait(ms: number) {
 /** A phone that speaks instantly and hears what the test tells it to. */
 function pretendPhone(change: Partial<Phone> = {}) {
   const log: string[] = []
-  let on: Parameters<Phone["listen"]>[1] | null = null
+  let on: Hearing | null = null
   let text = ""
   const phone: Phone = {
     prepare: async () => {},
@@ -62,6 +71,7 @@ function pretendPhone(change: Partial<Phone> = {}) {
       }
     },
     level: (decibels: number) => on?.level(decibels),
+    loses: (trouble: Trouble) => on?.lost(trouble),
   }
 }
 
@@ -111,6 +121,19 @@ describe("a conversation out loud", () => {
     assert.equal(heard?.people.board.donor.slots[0].ageYears, 40)
     assert.equal(talk?.people.board.donor.slots[0].ageYears, null)
     assert.deepEqual(usedSlots(board(), "donor"), [])
+  })
+
+  it("leaves what was said on the screen while it answers", async () => {
+    const { hears, assistant } = await begin({
+      speak: (text) => (text.startsWith("Tell me") ? Promise.resolve() : new Promise(() => {})),
+    })
+    await hears("the donor is 40 female")
+    await wait(2500)
+    const { phase, words, heard } = assistant.getSession()
+    assert.deepEqual([phase, words, heard], ["speaking", "the donor is 40 female", null])
+    // Something else was tapped, so those words are over.
+    void assistant.say("undo")
+    assert.equal(assistant.getSession().words, "")
   })
 
   it("waits through a pause in the middle of a sentence", async () => {
@@ -197,6 +220,33 @@ describe("a conversation out loud", () => {
 })
 
 describe("the microphone button", () => {
+  it("is blue only while the phone is really listening", async () => {
+    let open = () => {}
+    const slow = { listen: () => new Promise<void>((resolve) => (open = resolve)) }
+    const { assistant, log } = await begin(slow, answer(openTalk(createBoard()).talk, PAIR).talk.people.board)
+    // Nothing to say first, so it is still getting ready.
+    assert.deepEqual([assistant.getSession().phase, log], ["starting", []])
+    open()
+    await settle()
+    assert.equal(assistant.getSession().phase, "listening")
+    void assistant.say("read them all")
+    assert.equal(assistant.getSession().phase, "speaking")
+    await settle()
+    assert.equal(assistant.getSession().phase, "thinking")
+    open()
+    await settle()
+    assert.equal(assistant.getSession().phase, "listening")
+  })
+
+  it("closes a microphone that was still opening", async () => {
+    const cancel = mock.fn(async () => {})
+    const { assistant, log } = await begin({ listen: () => new Promise(() => {}), cancel })
+    void assistant.say("help")
+    await settle()
+    assert.equal(cancel.mock.callCount(), 1)
+    assert.match(log[1], /You can give them names/)
+  })
+
   it("interrupts, ends a turn early, and pauses", async () => {
     let finishSpeaking = () => {}
     const { log, hears, assistant } = await begin({
@@ -241,6 +291,15 @@ describe("the microphone button", () => {
     await settle()
     assert.equal(assistant.getSession().phase, "resting")
     assert.equal(assistant.getSession().talk?.question, "What are the donor’s height and weight?")
+  })
+
+  it("keeps the last words when someone types while the phone is checking them", async () => {
+    const { hears, assistant, board } = await begin({ finish: () => new Promise(() => {}) })
+    await hears("the donor is 40 female")
+    await wait(2500)
+    assert.equal(assistant.getSession().phase, "thinking")
+    void assistant.pause()
+    assert.equal(board().donor.slots[0].ageYears, 40)
   })
 
   it("keeps half a sentence when a call comes in, and still reads it back", async () => {
@@ -306,6 +365,139 @@ describe("the microphone button", () => {
   })
 })
 
+describe("adding someone", () => {
+  const typed = answer(answer(openTalk(createBoard()).talk, PAIR).talk, "yes").talk.people.board
+
+  /** A conversation that has just given its first PHM. */
+  async function withResults(change?: Partial<Phone>) {
+    const all = await begin(change)
+    await all.hears(PAIR)
+    await wait(2000)
+    await all.hears("yes")
+    await wait(1500)
+    assert.equal(screenFor(all.board(), all.assistant.getSession()), "results")
+    return all
+  }
+
+  it("listens right away, without a word", async () => {
+    const { log, hears, assistant, board, isListening } = await withResults()
+    const before = log.length
+    void assistant.add(board(), "donor")
+    // The screen does not wait for the phone.
+    assert.equal(screenFor(board(), assistant.getSession()), "talk")
+    assert.equal(assistant.getSession().talk?.question, "Now tell me about the next donor.")
+    await settle()
+    assert.deepEqual([assistant.getSession().phase, isListening(), log.length], ["listening", true, before])
+    await hears("Miami 35 male 6 foot 180 pounds")
+    await wait(2000)
+    await hears("yes")
+    await wait(1500)
+    assert.equal(log[log.length - 1], "The PHM ratio for the recipient and the Miami donor is 0.98, acceptable size.")
+    assert.deepEqual(usedSlots(board(), "donor"), [0, 1])
+    assert.equal(board().donor.index, 1)
+  })
+
+  it("wakes up for it when it was resting", async () => {
+    const { log, assistant, board, isListening } = await withResults()
+    await assistant.rest()
+    const before = log.length
+    void assistant.add(board(), "recipient")
+    assert.equal(screenFor(board(), assistant.getSession()), "talk")
+    await settle()
+    assert.deepEqual([assistant.getSession().phase, isListening(), log.length], ["listening", true, before])
+    assert.equal(assistant.getSession().talk?.question, "Now tell me about the next recipient.")
+  })
+
+  it("stops talking for it", async () => {
+    let finishSpeaking = () => {}
+    const { assistant, board, isListening } = await withResults({
+      speak: (text) =>
+        text.startsWith("The PHM") ? new Promise((resolve) => (finishSpeaking = resolve)) : Promise.resolve(),
+      hush: async () => finishSpeaking(),
+    })
+    assert.equal(assistant.getSession().phase, "speaking")
+    void assistant.add(board(), "donor")
+    await settle()
+    assert.deepEqual([assistant.getSession().phase, isListening()], ["listening", true])
+  })
+
+  it("asks once when nobody says anything, then lets go of the microphone", async () => {
+    const { log, assistant, board } = await withResults()
+    void assistant.add(board(), "donor")
+    await settle()
+    await wait(8500)
+    assert.equal(log[log.length - 1], "Now tell me about the next donor.")
+    await wait(8500)
+    assert.equal(assistant.getSession().phase, "resting")
+    assert.equal(screenFor(board(), assistant.getSession()), "talk")
+    // Changing their mind works without the microphone.
+    await assistant.say("Cancel")
+    assert.equal(screenFor(board(), assistant.getSession()), "results")
+  })
+
+  it("begins with someone new when the rest was typed", async () => {
+    const pretend = pretendPhone()
+    const assistant = new Assistant(pretend.phone)
+    void assistant.start(typed, "donor")
+    assert.equal(screenFor(typed, assistant.getSession()), "talk")
+    await settle()
+    assert.deepEqual([assistant.getSession().phase, pretend.log], ["listening", []])
+    assert.equal(assistant.getSession().talk?.question, "Now tell me about the next donor.")
+  })
+
+  it("keeps the pair that was chosen while the phone was getting ready", async () => {
+    let ready = () => {}
+    const two = answer(answer(openTalk(typed).talk, "another donor, 35 male 6 foot 180 pounds").talk, "yes").talk
+      .people.board
+    const { assistant, board } = await begin(
+      { prepare: () => new Promise((resolve) => (ready = resolve)) },
+      boardReducer(two, { type: "select", donor: 1 })
+    )
+    assistant.adopt(boardReducer(two, { type: "select", donor: 0 }))
+    ready()
+    await settle()
+    assert.equal(assistant.getSession().phase, "listening")
+    assert.equal(board().donor.index, 0)
+  })
+
+  it("turns to a finished pair rather than showing nobody", async () => {
+    const { assistant, board } = await withResults()
+    const nobody = boardReducer(boardReducer(board(), { type: "add", role: "donor" }), { type: "activate", cell: null })
+    assert.equal(nobody.donor.index, 1)
+    assistant.adopt(nobody)
+    assert.equal(board().donor.index, 0)
+    assert.equal(screenFor(board(), assistant.getSession()), "results")
+  })
+})
+
+describe("which screen to show", () => {
+  const blank = createBoard()
+  const results = answer(answer(openTalk(blank).talk, PAIR).talk, "yes").talk
+  const pair = results.people.board
+  const session = (change: Partial<Session>): Session => ({ ...OFF, phase: "listening", ...change })
+
+  it("follows the conversation", () => {
+    assert.equal(screenFor(blank, OFF), "start")
+    assert.equal(screenFor(pair, OFF), "results")
+    assert.equal(screenFor(boardReducer(blank, { type: "begin", first: "donor" }), OFF), "type")
+    assert.equal(screenFor(pair, session({ talk: results })), "results")
+    const checking = answer(openTalk(blank).talk, PAIR).talk
+    assert.equal(screenFor(checking.people.board, session({ talk: checking })), "talk")
+  })
+
+  it("never offers to start while the microphone is on", () => {
+    for (const phase of ["starting", "speaking", "listening", "thinking", "resting"] as const) {
+      for (const talk of [null, openTalk(blank).talk, results]) {
+        assert.equal(screenFor(blank, session({ phase, talk })), "talk")
+      }
+    }
+  })
+
+  it("shows results that were typed after the microphone was refused", () => {
+    assert.equal(screenFor(pair, session({ phase: "resting", trouble: "microphone" })), "results")
+  })
+})
+
 describe("when the phone cannot", () => {
   it("says why, and can try again", async () => {
     let allowed = false
@@ -352,6 +544,20 @@ describe("when the phone cannot", () => {
     await settle()
     assert.equal(assistant.getSession().trouble, null)
     assert.equal(log[1], "Tell me about the donor and the recipient, in any order.")
+  })
+
+  it("keeps the words and says so when it stops listening by itself", async () => {
+    const { log, hears, loses, assistant, board } = await begin()
+    await hears("the donor is 40 female")
+    loses("failed")
+    await settle()
+    assert.equal(board().donor.slots[0].ageYears, 40)
+    assert.equal(assistant.getSession().phase, "resting")
+    assert.equal(assistant.getSession().trouble, "failed")
+    void assistant.tap(board())
+    await settle()
+    assert.equal(assistant.getSession().trouble, null)
+    assert.equal(log[log.length - 1], "What are the donor’s height and weight?")
   })
 
   it("gives up on a microphone that never starts", async () => {

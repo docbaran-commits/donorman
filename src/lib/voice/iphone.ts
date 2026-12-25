@@ -4,7 +4,7 @@
  */
 import { Capacitor, registerPlugin } from "@capacitor/core"
 
-import { Assistant, PhoneError, type Phone, type Trouble } from "./assistant"
+import { Assistant, PhoneError, type Hearing, type Phone, type Trouble } from "./assistant"
 import { forVoice } from "./phrases"
 import { chosenVoice, saveVoice, savedVoice, type PhoneVoice, type VoiceChoice } from "./voices"
 
@@ -33,8 +33,12 @@ type Events = {
   heard: { turn: number; text: string }
   level: { decibels: number }
   progress: { done: number }
+  /** The recognizer gave up in the middle of a turn. */
+  lost: { turn: number; trouble: string }
   /** A phone call, another app, or the app going to the background. */
   interrupted: object
+  /** A voice was downloaded or deleted. */
+  voices: object
 }
 
 type Handle = { remove: () => Promise<void> }
@@ -58,17 +62,18 @@ export function chooseVoice(voice: VoiceChoice) {
 
 let speaker: VoiceChoice | null = null
 let turn = 0
-let ears: Parameters<Phone["listen"]>[1] | null = null
+let ears: Hearing | null = null
 let onProgress: ((done: number) => void) | null = null
 
 const TROUBLES: Trouble[] = ["microphone", "unsupported", "download"]
+const troubleOf = (code?: string) => TROUBLES.find((trouble) => trouble === code) ?? "failed"
 
 async function attempt<T>(work: Promise<T>): Promise<T> {
   try {
     return await work
   } catch (error) {
     const { code, message } = error as { code?: string; message?: string }
-    throw new PhoneError(TROUBLES.find((trouble) => trouble === code) ?? "failed", message)
+    throw new PhoneError(troubleOf(code), message)
   }
 }
 
@@ -105,7 +110,7 @@ const iphone: Phone = {
 export const assistant = new Assistant(iphone)
 
 /** Passes on what the phone hears, for as long as the calculator is open. */
-export function connectVoice(): () => void {
+export function connectVoice(onVoices: () => void): () => void {
   if (!isIphone()) return () => {}
   const handles = [
     plugin.addListener("heard", (event) => {
@@ -113,7 +118,11 @@ export function connectVoice(): () => void {
     }),
     plugin.addListener("level", ({ decibels }) => ears?.level(decibels)),
     plugin.addListener("progress", ({ done }) => onProgress?.(done)),
+    plugin.addListener("lost", (event) => {
+      if (event.turn === turn) ears?.lost(troubleOf(event.trouble))
+    }),
     plugin.addListener("interrupted", () => void assistant.pause()),
+    plugin.addListener("voices", onVoices),
   ]
   return () => {
     void assistant.rest()

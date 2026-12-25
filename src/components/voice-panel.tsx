@@ -20,22 +20,27 @@ import {
 } from "@/lib/voice/understand"
 import type { VoiceChoice } from "@/lib/voice/voices"
 
-const TROUBLES: Record<Trouble, { title: string; help: string }> = {
+/** `brief` is for under the results, where there is room for two lines. */
+const TROUBLES: Record<Trouble, { title: string; help: string; brief: string }> = {
   microphone: {
     title: "DonorMan can’t hear you",
     help: "Turn on the microphone for DonorMan in Settings, then tap the microphone here.",
+    brief: "The microphone is off for DonorMan in Settings.",
   },
   unsupported: {
-    title: "This iPhone can’t listen on its own",
+    title: "This device can’t listen on its own",
     help: "DonorMan only listens when nothing has to leave the phone. Please type instead.",
+    brief: "This device can’t listen on its own.",
   },
   download: {
-    title: "One download is needed first",
-    help: "Your iPhone gets its speech recognition from Apple once. Connect to the internet, then tap the microphone.",
+    title: "DonorMan can’t listen just yet",
+    help: "It needs Apple’s speech recognition, a one-time download. Connect to the internet and tap the microphone again, or type instead.",
+    brief: "Can’t listen yet. Connect to the internet and tap again.",
   },
   failed: {
     title: "The microphone stopped",
     help: "Tap it to try again. Everything you said is still here.",
+    brief: "The microphone stopped. Tap it to try again.",
   },
 }
 
@@ -58,9 +63,11 @@ export function VoicePanel({
 }) {
   const { talk, heard, trouble } = session
   const people = heard?.people ?? talk?.people ?? peopleFrom(board)
-  const known = everyone(people)
+  const known = withNext(people, talk?.asked?.who)
   const checking = talk?.stage === "check"
-  const choices = talk && !trouble ? choicesFor(talk) : []
+  const all = talk ? choicesFor(talk) : []
+  // "Yes, show the PHM" and "Cancel" are clear without the question above them.
+  const choices = trouble && all.length > 1 ? [] : all
   const list = useRef<HTMLDivElement>(null)
 
   // Keep whoever is being talked about in sight.
@@ -115,7 +122,7 @@ export function VoicePanel({
               key={choice}
               type="button"
               onClick={() => void assistant.say(choice)}
-              className="action-button"
+              className={cn("action-button", all.length === 1 && !checking && "action-quiet")}
             >
               {checking ? "Yes, show the PHM" : choice}
             </button>
@@ -156,25 +163,44 @@ export function VoiceStrip({
   voice: VoiceChoice | null
   onVoice: () => void
 }) {
+  const { phase, said, trouble, words } = session
   return (
     <div className="voice-strip">
       <MicButton board={board} session={session} />
-      <p className="voice-words" data-spoken={session.words !== "" ? "" : undefined}>
-        {session.phase === "speaking" && session.said !== "" ? session.said : statusOf(session, 60)}
+      <p className="voice-words" data-spoken={words !== "" ? "" : undefined}>
+        {trouble
+          ? TROUBLES[trouble].brief
+          : phase === "speaking" && said !== ""
+            ? said
+            : statusOf(session, 60)}
       </p>
-      <button
-        type="button"
-        onClick={onVoice}
-        aria-label={`Voice: ${voice?.accent ?? "none"}`}
-        className="icon-button"
-      >
-        <SpeakerIcon className="size-6" muted={!voice?.id} />
-      </button>
+      {trouble === "microphone" ? (
+        <button type="button" onClick={() => void openPhoneSettings()} className="quiet-button">
+          Settings
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={onVoice}
+          aria-label={`Voice: ${voice?.accent ?? "none"}`}
+          className="icon-button"
+        >
+          <SpeakerIcon className="size-6" muted={!voice?.id} />
+        </button>
+      )}
     </div>
   )
 }
 
-/** The fewer people, the larger their values. Six still fit without scrolling. */
+/** Everyone so far, with an empty place for whoever is asked about next. */
+function withNext(people: People, next: Who | undefined): Who[] {
+  const known = everyone(people)
+  if (!next?.role || known.some((who) => sameWho(who, next))) return known
+  const side = ({ role }: Who) => (role === null ? 2 : role === people.board.first ? 0 : 1)
+  return [...known, next].sort((a, b) => side(a) - side(b) || a.slot - b.slot)
+}
+
+/** The fewer people, the larger their values. Eight fit on a current iPhone held upright. */
 const sizeFor = (people: number) =>
   people <= 2 ? "large" : people <= 4 ? "medium" : people === 5 ? "small" : "tiny"
 

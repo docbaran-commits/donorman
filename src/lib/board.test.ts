@@ -10,6 +10,7 @@ import {
   formatHeight,
   formatWeight,
   isEmptyBoard,
+  isNewcomer,
   matchOf,
   personOf,
   stillNeeded,
@@ -295,6 +296,20 @@ describe("several donors and recipients", () => {
     assert.equal(matchOf(board)?.phmRatio.toFixed(2), "0.85")
   })
 
+  it("goes back to whoever was shown when nobody is added after all", () => {
+    const two = run(done, { type: "add", role: "donor" }, ...donorEntry)
+    for (const shown of [0, 1]) {
+      const adding = run(two, { type: "select", donor: shown }, { type: "add", role: "donor" })
+      assert.equal(isNewcomer(adding, "donor"), true)
+      // Looking at another empty place in between changes nothing.
+      const board = run(adding, { type: "select", donor: 3 }, { type: "cancel-add", role: "donor" })
+      assert.equal(where(board), "results")
+      assert.equal(board.donor.index, shown)
+    }
+    assert.equal(isNewcomer(done, "donor"), false)
+    assert.equal(isNewcomer(start, "recipient"), false)
+  })
+
   it("asks for whoever is missing before it shows a result", () => {
     const board = run(
       start,
@@ -306,13 +321,13 @@ describe("several donors and recipients", () => {
     assert.equal(where(board), "donor sex")
   })
 
-  it("has room for three on each side and ignores a fourth", () => {
-    assert.equal(SLOT_LETTERS.length, 3)
+  it("has room for four on each side and ignores a fifth", () => {
+    assert.equal(SLOT_LETTERS.length, 4)
     let board = done
-    for (let i = 1; i < 3; i += 1) board = run(board, { type: "add", role: "donor" }, ...donorEntry)
-    assert.deepEqual(usedSlots(board, "donor"), [0, 1, 2])
+    for (let i = 1; i < 4; i += 1) board = run(board, { type: "add", role: "donor" }, ...donorEntry)
+    assert.deepEqual(usedSlots(board, "donor"), [0, 1, 2, 3])
     assert.equal(run(board, { type: "add", role: "donor" }), board)
-    assert.equal(run(board, { type: "select", donor: 3 }), board)
+    assert.equal(run(board, { type: "select", donor: 4 }), board)
   })
 
   it("lists every combination, skipping anyone unfinished", () => {

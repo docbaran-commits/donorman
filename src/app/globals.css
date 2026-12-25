@@ -37,6 +37,7 @@
   --caution-soft: #ffefed;
   --action: #011752;
   --on-action: #ffffff;
+  --live: #1557e6;
   /* Filled ASAP by viewport-boot / ViewportHeight from visualViewport */
   --app-height: 100dvh;
   --app-top: 0px;
@@ -61,8 +62,10 @@
     --good-soft: #0f2f28;
     --caution: #ff7b78;
     --caution-soft: #38181f;
-    --action: #3f5bd0;
+    /* Darker than --live, which only means that DonorMan is listening. */
+    --action: #2f45a1;
     --on-action: #ffffff;
+    --live: #3a68ff;
   }
 }
 
@@ -71,15 +74,17 @@ html {
 }
 
 /* iPad shows the same screen as the phone, only larger. Every size below is in
-   rem so that this one number scales all of it. */
-@media (min-width: 700px) and (min-height: 600px) {
+   rem so that this one number scales all of it. A window on an iPad can have any
+   shape, so each step up needs the width and the height for it. */
+@media (orientation: portrait) and (min-width: 700px) and (min-height: 900px),
+  (orientation: landscape) and (min-width: 920px) and (min-height: 620px) {
   html {
     font-size: 125%;
   }
 }
 
-@media (orientation: landscape) and (min-width: 1000px) and (min-height: 700px),
-  (min-width: 1000px) and (min-height: 1300px) {
+@media (orientation: portrait) and (min-width: 1000px) and (min-height: 1300px),
+  (orientation: landscape) and (min-width: 1120px) and (min-height: 740px) {
   html {
     font-size: 150%;
   }
@@ -124,9 +129,10 @@ button {
 }
 
 /* ── Shell ───────────────────────────────────────────────────────────────
-   One screen, no scrolling: the answer, the eight values, then a panel that
-   holds either the control for the value being entered or the details. Nothing
-   here uses transforms or filters, because both soften text on iOS. */
+   One screen: the answer, the eight values, then a panel that holds either the
+   control for the value being entered or the details. Only a window too small
+   for that scrolls. Nothing here uses transforms or filters, because both
+   soften text on iOS. */
 .phone-shell {
   position: fixed;
   top: 0;
@@ -138,9 +144,11 @@ button {
   height: var(--app-height, 100dvh);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(12rem, 1fr);
   grid-template-areas: "header" "answer" "people" "panel";
   gap: 0.625rem;
+  overflow-x: hidden;
+  overflow-y: auto;
   padding: env(safe-area-inset-top) max(0.75rem, env(safe-area-inset-right))
     max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
   background: var(--paper);
@@ -188,7 +196,7 @@ button {
   grid-row: 2 / -1;
   grid-column: 1 / -1;
   display: flex;
-  min-height: 0;
+  min-height: min-content;
   flex-direction: column;
   align-items: stretch;
   justify-content: center;
@@ -363,8 +371,8 @@ button {
   display: none;
 }
 
-/* Six people: one heading for all of them, so the whole case can be checked at
-   a glance. */
+/* Six to eight people: one heading for all of them, so the whole case can be
+   checked at a glance. */
 .voice-people[data-size="tiny"] {
   gap: 0.3125rem;
 }
@@ -374,7 +382,11 @@ button {
   text-align: center;
 }
 
+/* They share the room there is. */
 .voice-people[data-size="tiny"] .voice-person {
+  max-height: 3.75rem;
+  flex: 1 0 auto;
+  grid-template-rows: auto 1fr;
   gap: 0.0625rem;
 }
 
@@ -401,14 +413,6 @@ button {
 }
 
 @media (min-height: 740px) {
-  .voice-people[data-size="tiny"] {
-    gap: 0.4375rem;
-  }
-
-  .voice-people[data-size="tiny"] .cell {
-    min-height: 2.5rem;
-  }
-
   .voice-people[data-size="tiny"] .cell-value {
     font-size: 1.3125rem;
   }
@@ -498,6 +502,7 @@ button {
   line-height: 1.2;
 }
 
+/* Clear with an outline, and solid blue only while DonorMan is listening. */
 .mic-button {
   --loudness: 0;
   display: flex;
@@ -505,9 +510,8 @@ button {
   height: 5rem;
   align-items: center;
   justify-content: center;
+  border: 2px solid var(--muted);
   border-radius: 999px;
-  background: var(--action);
-  color: var(--on-action);
 }
 
 .mic-button > svg {
@@ -515,17 +519,18 @@ button {
   height: 46%;
 }
 
-.mic-button[data-phase="speaking"],
 .mic-button[data-phase="starting"],
 .mic-button[data-phase="thinking"] {
-  background: var(--key-tint);
-  color: var(--ink);
+  color: var(--muted);
 }
 
 /* The ring grows with the voice, so it is clear that DonorMan can hear. */
 .mic-button[data-phase="listening"] {
+  border-color: var(--live);
+  background: var(--live);
+  color: var(--on-action);
   box-shadow: 0 0 0 calc(0.25rem + var(--loudness) * 0.75rem)
-    color-mix(in srgb, var(--action) 30%, transparent);
+    color-mix(in srgb, var(--live) 30%, transparent);
   transition: box-shadow 90ms linear;
 }
 
@@ -1040,6 +1045,10 @@ button {
   line-height: 0.875rem;
 }
 
+.pair-table[data-columns="4"] .pair-word {
+  font-size: 0.6875rem;
+  letter-spacing: -0.01em;
+}
 
 /* One recipient leaves room to put the words beside the number. */
 .pair-table[data-columns="1"] .pair {
@@ -1159,24 +1168,78 @@ button {
   color: var(--ink);
 }
 
-/* ── Explanation sheet ─────────────────────────────────────────────────── */
-.explain-sheet {
+/* ── Cards over the page: explanations, voices, pictures to send ───────── */
+.sheet {
   width: min(100%, 30rem);
   max-width: none;
-  max-height: min(85dvh, 42.5rem);
+  max-height: 85dvh;
   margin: auto auto 0;
-  overflow-y: auto;
   border-radius: 1.5rem 1.5rem 0 0;
   background: var(--card);
   color: var(--ink);
 }
 
-.explain-sheet::backdrop {
+.sheet::backdrop {
   background: rgba(5, 8, 16, 0.55);
 }
 
-/* ── Short phones (SE, mini) ───────────────────────────────────────────── */
-@media (orientation: portrait) and (max-height: 820px) {
+/* Only the part above the button scrolls. */
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.sheet-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding: 1.25rem 1.25rem 0;
+}
+
+.sheet-title {
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.sheet-end {
+  padding: 1rem 1.25rem max(1.25rem, env(safe-area-inset-bottom));
+}
+
+.voice-list {
+  display: grid;
+  gap: 0.375rem;
+  margin-top: 0.75rem;
+}
+
+/* In the middle of an iPad, and of a phone on its side. */
+@media (min-width: 500px), (orientation: landscape) {
+  .sheet {
+    --edge: max(0.75rem, env(safe-area-inset-bottom));
+    width: min(100% - 2rem, 32rem);
+    max-height: calc(100dvh - 2 * var(--edge));
+    margin: auto;
+    border-radius: 1.5rem;
+  }
+
+  .sheet-end {
+    padding-bottom: 1.25rem;
+  }
+}
+
+@media (orientation: landscape) {
+  .sheet {
+    width: min(100% - 2rem, 40rem);
+  }
+
+  .voice-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ── Short phones (SE, mini) and short windows ─────────────────────────── */
+@media (orientation: portrait) and (max-height: 820px),
+  (max-width: 639px) and (min-height: 381px) and (max-height: 820px) {
   .phone-shell {
     row-gap: 0.375rem;
   }
@@ -1211,15 +1274,16 @@ button {
   }
 }
 
-/* ── The smallest phones, or enlarged text: the results scroll as a page ── */
-@media (orientation: portrait) and (max-height: 600px) {
-  .phone-shell:has(.voice-strip) {
+/* ── The smallest phones: the results scroll as a page ─────────────────── */
+@media (orientation: portrait) and (max-height: 700px),
+  (max-width: 639px) and (min-height: 381px) and (max-height: 700px) {
+  .phone-shell[data-screen="results"] {
     grid-template-rows: auto;
     overflow-y: auto;
     padding-bottom: 0;
   }
 
-  .phone-shell:has(.voice-strip) .details-scroll {
+  .phone-shell[data-screen="results"] .details-scroll {
     flex: none;
     overflow: visible;
   }
@@ -1230,17 +1294,28 @@ button {
     padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
     background: var(--paper);
   }
+
+  .details-actions:last-child {
+    margin-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  }
 }
 
 /* ── Sideways, phone or iPad: answer and values left, panel right ──────── */
-@media (orientation: landscape) and (max-height: 500px),
-  (orientation: landscape) and (min-width: 1000px) {
+/* A window that is only just wider than it is high stays in one column. */
+@media (orientation: landscape) and (min-width: 640px),
+  (orientation: landscape) and (max-height: 380px) {
   .phone-shell {
     max-width: 62rem;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: auto auto minmax(0, 1fr);
     grid-template-areas: "header panel" "answer panel" "people panel";
     column-gap: 1rem;
+  }
+
+  /* Here nothing is beside the title, so the buttons go to the far corner. */
+  .phone-shell[data-screen="start"] .area-header,
+  .phone-shell[data-screen="talk"] .area-header {
+    grid-column: 1 / -1;
   }
 
   .area-panel {
@@ -1304,6 +1379,29 @@ button {
   .voice-bar {
     grid-area: bar;
     align-self: end;
+  }
+}
+
+/* Four people across half of the smallest phone. */
+@media (max-width: 350px), (orientation: landscape) and (max-width: 740px) {
+  .pair-table thead td {
+    width: 5rem;
+  }
+
+  .pair-table[data-columns="4"] th {
+    font-size: 0.875rem;
+  }
+
+  .pair-table[data-columns="4"] .pair-word {
+    font-size: 0.625rem;
+    letter-spacing: -0.03em;
+  }
+}
+
+/* The same phone with everything enlarged: the number and its color have to do. */
+@media (max-width: 639px) and (max-height: 380px) {
+  .pair-table[data-columns="4"] .pair-word {
+    display: none;
   }
 }
 
@@ -1411,14 +1509,60 @@ button {
   background: rgba(5, 8, 16, 0.55);
 }
 
+/* Apple usually answers at once, and then nobody needs to see that it was asked. */
+.purchase-screen[data-mode="loading"] {
+  animation: purchase-appear 200ms 1s both;
+}
+
+@keyframes purchase-appear {
+  from {
+    opacity: 0;
+  }
+}
+
 .purchase-card {
   width: min(100%, 26.5rem);
-  max-height: min(92dvh, 40rem);
+  max-height: 100%;
   overflow-y: auto;
   border-radius: 1.25rem;
   background: var(--card);
   color: var(--ink);
   padding: 1.25rem 1.15rem 1.35rem;
+}
+
+.purchase-text {
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+@media (min-width: 500px), (orientation: landscape) {
+  .purchase-screen {
+    align-items: center;
+  }
+}
+
+/* Sideways: the text beside the buttons. */
+@media (orientation: landscape) and (min-width: 640px),
+  (orientation: landscape) and (max-height: 380px) {
+  .purchase-screen:not([data-mode="loading"]) .purchase-card {
+    display: grid;
+    width: min(100%, 46rem);
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    align-items: center;
+    column-gap: 1.5rem;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .purchase-screen {
+    padding-block: 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+    padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+  }
+
+  .purchase-text {
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
 }
 
 .purchase-primary,

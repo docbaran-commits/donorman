@@ -6,6 +6,7 @@ import { FemaleIcon, MaleIcon } from "@/components/sex-icons"
 import {
   FEET_CHOICES,
   isBlank,
+  isNewcomer,
   nextMissing,
   personOf,
   titleOf,
@@ -56,7 +57,9 @@ export function EntryPad({
   const feetAndInches = cell.field === "height" && person.heightUnit === "ftin"
   const who = titleOf(board, cell.role)
   // Height and weight use this space for their units.
-  const canClear = (cell.field === "sex" || cell.field === "age") && !isBlank(person)
+  const hasRoom = cell.field === "sex" || cell.field === "age"
+  const canClear = hasRoom && !isBlank(person)
+  const canCancel = hasRoom && isNewcomer(board, cell.role)
 
   return (
     <section className="area-panel" aria-label="Enter a value">
@@ -99,10 +102,18 @@ export function EntryPad({
             <button type="button" onClick={onUndo} className="quiet-button">
               Undo clear
             </button>
+          ) : canClear ? (
+            <button type="button" onClick={onClear} className="quiet-button">
+              Clear {cell.role}
+            </button>
           ) : (
-            canClear && (
-              <button type="button" onClick={onClear} className="quiet-button">
-                Clear {cell.role}
+            canCancel && (
+              <button
+                type="button"
+                onClick={() => dispatch({ type: "cancel-add", role: cell.role })}
+                className="quiet-button"
+              >
+                Cancel
               </button>
             )
           )}

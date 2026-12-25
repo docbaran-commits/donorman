@@ -8,6 +8,7 @@ import { EntryPad } from "@/components/entry-pad"
 import { Breadcrumbs, ExplainProvider, GuideContent } from "@/components/guide"
 import { HelpIcon, MicIcon, ShareIcon } from "@/components/icons"
 import { PersonRow } from "@/components/person-row"
+import { PrivacyPolicy } from "@/components/privacy-policy"
 import { TrialCountdownContext } from "@/components/purchase-gate"
 import { ShareSheet } from "@/components/share-sheet"
 import { StartPanel } from "@/components/start-panel"
@@ -16,10 +17,12 @@ import { VoiceSheet } from "@/components/voice-sheet"
 import {
   boardReducer,
   createBoard,
+  isNewcomer,
   matchOf,
   nextMissing,
   personOf,
   rolesInOrder,
+  selectPerson,
   stillNeeded,
   usedSlots,
   SLOT_LETTERS,
@@ -30,6 +33,7 @@ import {
 } from "@/lib/board"
 import { drawPicture, hasNames } from "@/lib/picture"
 import { sharePicture } from "@/lib/share"
+import { screenFor } from "@/lib/voice/assistant"
 import { assistant } from "@/lib/voice/iphone"
 import type { Talk } from "@/lib/voice/talk"
 import { everyone } from "@/lib/voice/understand"
@@ -41,7 +45,7 @@ type Before = { board: Board; talk: Talk | null }
 export function MatchBoard() {
   const [board, dispatch] = useReducer(boardReducer, undefined, () => createBoard())
   const [beforeClear, setBeforeClear] = useState<Before | null>(null)
-  const [page, setPage] = useState<"calculator" | "guide">("calculator")
+  const [page, setPage] = useState<"calculator" | "guide" | "privacy">("calculator")
   const [choosingVoice, setChoosingVoice] = useState(false)
   const [choosingPicture, setChoosingPicture] = useState(false)
   const shellRef = useRef<HTMLDivElement>(null)
@@ -55,15 +59,14 @@ export function MatchBoard() {
   const { session, support, voices, voice, setVoice } = useAssistant(board, onBoard, choosePicture)
   const { talk, phase } = session
 
-  const match = matchOf(board)
+  // What was said gives no PHM until someone has said that it is right.
+  const unchecked = talk?.unchecked ?? false
+  const match = unchecked ? null : matchOf(board)
   const recipientAge = personOf(board, "recipient").ageYears
-  // Four screens: talking, the start, typing a value, and the results. Someone new
-  // who is described under the results lights up right away.
-  const describing = (session.heard?.values.length ?? 0) > 0
-  const talking = phase !== "off" && !board.active && (talk?.stage !== "result" || describing)
-  const starting = !board.active && !match && !talking
-  const hasStrip = phase !== "off" && !board.active && !talking && !starting
+  const screen = screenFor(board, session)
   const anythingHeard = talk !== null && everyone(talk.people).length > 0
+  /** Someone new is described out loud in a conversation, and typed otherwise. */
+  const byVoice = phase !== "off" && session.trouble === null
 
   const send: Dispatch<Action> = (action) => {
     // Looking around keeps the undo. Entering something new gives it up.
@@ -78,7 +81,7 @@ export function MatchBoard() {
 
   function startOver() {
     // In a conversation it is the same as saying it, so DonorMan carries on with a new case.
-    if (phase === "speaking" || phase === "listening") return void assistant.say("start over")
+    if (talk && phase !== "resting") return void assistant.say("start over")
     setBeforeClear({ board, talk })
     void assistant.stop()
     dispatch({ type: "start-over" })
@@ -94,27 +97,39 @@ export function MatchBoard() {
   /** Start talking, or carry on, with whatever has been entered. */
   function say() {
     const settled = boardReducer(board, { type: "activate", cell: null })
+    const added = board.active && isNewcomer(settled, board.active.role) ? board.active.role : undefined
     setBeforeClear(null)
     dispatch({ type: "restore", board: settled })
-    void assistant.start(settled)
+    void assistant.start(settled, added)
   }
 
-  /** From talking to typing, starting with this value or else the next one missing. */
+  function add(role: Role) {
+    if (!byVoice) return send({ type: "add", role })
+    setBeforeClear(null)
+    void assistant.add(board, role)
+  }
+
+  /** From talking to typing: this value, or else whatever DonorMan is asking for. */
   function typeInstead(cell?: { role: Role; slot: number; field: Field }) {
     void assistant.pause()
-    const latest = assistant.getSession().talk?.people.board ?? board
-    if (cell) {
-      const { role, slot, field } = cell
-      dispatch(role === "donor" ? { type: "select", donor: slot } : { type: "select", recipient: slot })
-      dispatch({ type: "activate", cell: { role, field } })
-    } else {
-      const [first] = rolesInOrder(latest)
-      dispatch({ type: "activate", cell: nextMissing(latest, null) ?? { role: first, field: "sex" } })
+    const { talk: latest } = assistant.getSession()
+    // Nothing was said yet, so they would rather type everything.
+    if (!latest || everyone(latest.people).length === 0) void assistant.stop()
+
+    const asked = latest?.asked
+    const role = cell?.role ?? asked?.who.role
+    if (role) {
+      dispatch(selectPerson(role, cell?.slot ?? asked?.who.slot ?? 0))
+      dispatch({ type: "activate", cell: { role, field: cell?.field ?? asked?.fields[0] ?? "sex" } })
+      return
     }
+    const now = latest?.people.board ?? board
+    const [first] = rolesInOrder(now)
+    dispatch({ type: "activate", cell: nextMissing(now, null) ?? { role: first, field: "sex" } })
   }
 
   function openGuide() {
-    void assistant.rest()
+    void assistant.pause()
     setPage("guide")
   }
 
@@ -155,19 +170,29 @@ export function MatchBoard() {
     }
   }
 
-  if (page === "guide") {
+  if (page !== "calculator") {
+    const calculator = { label: "Calculator", onSelect: () => setPage("calculator") }
     return (
       <div className="phone-shell guide-page">
         <header className="phone-header area-header">
           <Breadcrumbs
-            trail={[
-              { label: "Calculator", onSelect: () => setPage("calculator") },
-              { label: "Guide" },
-            ]}
+            trail={
+              page === "guide"
+                ? [calculator, { label: "Guide" }]
+                : [
+                    calculator,
+                    { label: "Guide", onSelect: () => setPage("guide") },
+                    { label: "Privacy policy" },
+                  ]
+            }
           />
         </header>
-        <main className="min-h-0 overflow-y-auto overscroll-y-contain pb-6">
-          <GuideContent />
+        <main key={page} className="min-h-0 overflow-y-auto overscroll-y-contain pb-6">
+          {page === "guide" ? (
+            <GuideContent onPrivacy={() => setPage("privacy")} />
+          ) : (
+            <PrivacyPolicy />
+          )}
         </main>
       </div>
     )
@@ -175,7 +200,7 @@ export function MatchBoard() {
 
   return (
     <ExplainProvider onOpenGuide={openGuide}>
-      <div ref={shellRef} className="phone-shell">
+      <div ref={shellRef} className="phone-shell" data-screen={screen}>
         <header className="phone-header area-header">
           <div>
             <h1 className="font-heading text-[1.4rem] leading-tight">DonorMan</h1>
@@ -184,12 +209,12 @@ export function MatchBoard() {
             )}
           </div>
           <div className="flex items-center">
-            {(talking ? anythingHeard : !starting && !match) && (
+            {(screen === "talk" ? anythingHeard : screen === "type" && !match) && (
               <button type="button" onClick={startOver} className="quiet-button">
                 Start over
               </button>
             )}
-            {support === "yes" && !talking && !starting && !hasStrip && (
+            {support === "yes" && (screen === "type" || (screen === "results" && phase === "off")) && (
               <button type="button" aria-label="Talk to DonorMan" onClick={say} className="icon-button">
                 <MicIcon className="size-[1.65rem]" />
               </button>
@@ -202,7 +227,7 @@ export function MatchBoard() {
             >
               <HelpIcon className="size-[1.65rem]" />
             </button>
-            {match && !talking && (
+            {match && screen !== "talk" && (
               <button
                 type="button"
                 aria-label="Send the results"
@@ -215,7 +240,7 @@ export function MatchBoard() {
           </div>
         </header>
 
-        {talking ? (
+        {screen === "talk" ? (
           <VoicePanel
             board={board}
             session={session}
@@ -224,7 +249,7 @@ export function MatchBoard() {
             onType={() => typeInstead()}
             onVoice={openVoices}
           />
-        ) : starting ? (
+        ) : screen === "start" ? (
           <StartPanel
             canTalk={support === "yes"}
             note={support === "update" ? "To talk to DonorMan, update to iOS 26 or later." : null}
@@ -236,7 +261,7 @@ export function MatchBoard() {
           <>
             <Answer
               match={match}
-              needed={stillNeeded(board)}
+              needed={stillNeeded(board) ?? (unchecked ? "Check the values, then tap Done." : null)}
               pediatric={recipientAge !== null && recipientAge < 18}
             />
 
@@ -248,7 +273,13 @@ export function MatchBoard() {
               }}
             >
               {rolesInOrder(board).map((role) => (
-                <PersonRow key={role} board={board} role={role} send={send} />
+                <PersonRow
+                  key={role}
+                  board={board}
+                  role={role}
+                  send={send}
+                  onAdd={screen === "results" && byVoice ? add : null}
+                />
               ))}
             </main>
 
@@ -269,7 +300,7 @@ export function MatchBoard() {
                         key={role}
                         type="button"
                         disabled={usedSlots(board, role).length === SLOT_LETTERS.length}
-                        onClick={() => send({ type: "add", role })}
+                        onClick={() => add(role)}
                         className="action-button"
                       >
                         + {role === "donor" ? "Donor" : "Recipient"}
@@ -279,7 +310,7 @@ export function MatchBoard() {
                       Start over
                     </button>
                   </div>
-                  {hasStrip && (
+                  {phase !== "off" && (
                     <VoiceStrip board={board} session={session} voice={voice} onVoice={openVoices} />
                   )}
                 </Details>

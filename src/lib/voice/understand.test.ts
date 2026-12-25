@@ -132,21 +132,56 @@ describe("several people", () => {
     assert.deepEqual(show(people), ["RA John: Male 52 - -", "RB Bill: - 60 5′8″ 80 kg", "RC Sammy: - - - -"])
   })
 
-  it("holds no more than three a side, and never mixes up a fourth with the others", () => {
-    const three = after("donor A is 20, donor B is 30, donor C is 40")
+  it("holds no more than four a side, and never mixes up a fifth with the others", () => {
+    const four = after("donor A is 20, donor B is 30, donor C is 40, donor D is 50")
     for (const text of [
       "another donor, 60 years old, male",
       "another donor, 60 years old. He weighs 80 kilos.",
-      "donor D is 50",
-      "the fourth donor is a woman, 5 foot 4",
-      "the fourth donor is 50. She weighs 60 kilos. She is 5 foot 4.",
-      "I have a donor in Tampa, 50, male, 80 kilos. He is 6 feet tall.",
-      "donor number 4 is 50 years old",
+      "donor E is 60",
+      "the fifth donor is a woman, 5 foot 4",
+      "the 5th donor is 60. She weighs 60 kilos. She is 5 foot 4.",
+      "I have a donor in Tampa, 60, male, 80 kilos. He is 6 feet tall.",
+      "donor number 5 is 60 years old",
+      "donor 5 is 60 years old",
     ]) {
-      const heard = said(text, three)
+      const heard = said(text, four)
       assert.equal(heard.full, "donor", text)
-      assert.deepEqual(show(heard.people), show(three), text)
+      assert.deepEqual(show(heard.people), show(four), text)
     }
+  })
+
+  it("knows who is meant, however the phone writes the number", () => {
+    const two = show(after("The first donor is 40. The second donor is 30."))
+    assert.equal(two.length, 2)
+    for (const text of [
+      "My 1st donor is 40. My 2nd donor is 30.",
+      "Donor 1 is 40. Donor 2 is 30.",
+      "Donor one is 40. Donor to is 30.",
+      "Donor won is 40. Donor too is 30.",
+      "Donor No. 1 is 40. Donor No. 2 is 30.",
+      "Donor number 1 is 40. Donor number 2 is 30.",
+      "Donor #1 is 40. Donor #2 is 30.",
+      "Donor A is 40. Donor B is 30.",
+    ]) {
+      assert.deepEqual(show(after(text)), two, text)
+    }
+    const four = "Donor one is 20. Donor two is 30. Donor three is 40."
+    assert.deepEqual(
+      show(after(`${four} Donor for is 50.`)),
+      show(after(`${four} Donor four is 50.`))
+    )
+  })
+
+  it("does not take a date for a value", () => {
+    const heard = said("The donor, admitted on the 25th, is a 40 year old man")
+    assert.deepEqual(show(heard.people), show(after("The donor is a 40 year old man")))
+    assert.deepEqual(heard.stray, [])
+  })
+
+  it("does not take a height for the number of a donor", () => {
+    assert.equal(show(after("donor 5 foot 4, 60 kilos")).length, 1)
+    assert.equal(show(after("donor 5 11, 180 pounds")).length, 1)
+    assert.equal(show(after("donor 4 is 5 foot 4")).length, 1)
   })
 })
 
@@ -217,6 +252,44 @@ describe("short answers", () => {
     const [doubt] = said("no, 41", heard.people).people.doubts
     assert.deepEqual({ ...doubt, who: null }, { who: null, about: "number", number: 41, fields: ["age", "weight"] })
     assert.deepEqual(show(said("she's 41", heard.people).people), ["DA: Female 41 5′7″ 70 kg"])
+  })
+
+  it("takes a name on its own when someone new was asked about", () => {
+    const next: Asked = { who: { role: "recipient", slot: 1 }, fields: [...FIELDS] }
+    const base = after("The donor is 40, recipient John is 52, male, 5'10, 90 kilos")
+    const name = (text: string, asked: Asked = next) => {
+      const { people, labeled } = said(text, base, asked)
+      return labeled.length > 0 ? personAt(people, { role: "recipient", slot: 1 }).label : null
+    }
+    assert.equal(name("Bill."), "Bill")
+    assert.equal(name("Um, Mary Jo Smith."), "Mary Jo Smith")
+    assert.equal(name("Okay, so it's Mr. Lee."), "Mr Lee")
+    assert.equal(name("The next one is Maria."), "Maria")
+    assert.equal(name("His name is Will."), "Will")
+    for (const other of ["Hmm.", "Okay.", "One second.", "Let me look.", "John.", "Sounds good.", "Cancel."]) {
+      assert.equal(name(other), null, other)
+    }
+    // Anywhere else it could be about anything.
+    assert.equal(name("Bill.", null), null)
+    assert.equal(name("Bill.", { ...next, fields: ["height", "weight"] }), null)
+  })
+
+  it("takes “the donor” for whoever is asked about, not for someone who is already there", () => {
+    const base = after("Donor 40 female 5'7 70 kilos, recipient 52 male 5'10 90 kilos")
+    const next: Asked = { who: { role: "donor", slot: 1 }, fields: [...FIELDS] }
+    const donors = (text: string, asked: Asked = next) =>
+      show(hear(base, asked, text).people).filter((line) => line.startsWith("D"))
+    const first = "DA: Female 40 5′7″ 70 kg"
+    assert.deepEqual(donors("the donor is 35"), [first, "DB: - 35 - -"])
+    assert.deepEqual(donors("the Miami donor"), [first, "DB Miami: - - - -"])
+    assert.deepEqual(donors("The Miami donor is 40."), [first, "DB Miami: - 40 - -"])
+    assert.deepEqual(donors("the donor is a 40 year old woman"), [first, "DB: Female 40 - -"])
+    assert.deepEqual(donors("I have another donor. The donor is 35.", null), [first, "DB: - 35 - -"])
+    // The first one can still be corrected.
+    assert.deepEqual(donors("no, the donor is 41"), ["DA: Female 41 5′7″ 70 kg"])
+    assert.deepEqual(donors("donor A is 41"), ["DA: Female 41 5′7″ 70 kg"])
+    assert.deepEqual(donors("Donor A is 41. The donor weighs 80 kilos."), ["DA: Female 41 5′7″ 80 kg"])
+    assert.deepEqual(donors("the donor is 41", null), ["DA: Female 41 5′7″ 70 kg"])
   })
 
   it("places several numbers when only one way makes sense", () => {

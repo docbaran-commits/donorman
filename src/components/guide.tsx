@@ -1,14 +1,8 @@
 "use client"
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react"
+import { createContext, useContext, useState, type ReactNode } from "react"
 
+import { Sheet } from "@/components/sheet"
 import { cn } from "@/lib/cn"
 import { GUIDE_SECTIONS, TERMS, type Term as TermEntry, type TermId } from "@/lib/glossary"
 
@@ -63,42 +57,17 @@ function ExplainSheet({
   onClose: () => void
   onOpenGuide: () => void
 }) {
-  const ref = useRef<HTMLDialogElement>(null)
-
-  useEffect(() => {
-    const dialog = ref.current
-    if (!dialog) return
-    if (term && !dialog.open) dialog.showModal()
-    if (!term && dialog.open) dialog.close()
-  }, [term])
-
   const entry = term ? TERMS[term] : null
-
+  const title = entry?.title ?? ""
   return (
-    <dialog
-      ref={ref}
-      className="explain-sheet"
-      aria-labelledby="explain-title"
+    <Sheet
+      open={entry !== null}
+      title={title}
+      above={<Breadcrumbs trail={[{ label: "Guide", onSelect: onOpenGuide }, { label: title }]} />}
       onClose={onClose}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose()
-      }}
     >
-      {entry && (
-        <div className="p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-          <Breadcrumbs
-            trail={[{ label: "Guide", onSelect: onOpenGuide }, { label: entry.title }]}
-          />
-          <h2 id="explain-title" className="mt-3 text-[1.35rem] font-bold leading-tight">
-            {entry.title}
-          </h2>
-          <TermBody entry={entry} />
-          <button type="button" onClick={onClose} className="action-button mt-5 w-full">
-            Done
-          </button>
-        </div>
-      )}
-    </dialog>
+      {entry && <TermBody entry={entry} />}
+    </Sheet>
   )
 }
 
@@ -175,7 +144,7 @@ export function Breadcrumbs({
   )
 }
 
-export function GuideContent() {
+export function GuideContent({ onPrivacy }: { onPrivacy: () => void }) {
   return (
     <div className="mx-auto max-w-xl space-y-6">
       <p className="text-[1.02rem] leading-relaxed">
@@ -197,6 +166,13 @@ export function GuideContent() {
         <strong>Clinical disclaimer:</strong> DonorMan is a calculation aid. It is not a
         medical device, not validated for pediatric recipients, and does not replace
         institutional protocols or clinical judgment.
+      </p>
+      <p className="text-[0.95rem] leading-relaxed">
+        Nothing you type or say leaves this device, unless you send a picture of the results
+        yourself.{" "}
+        <button type="button" onClick={onPrivacy} className="crumb font-semibold">
+          Privacy policy
+        </button>
       </p>
     </div>
   )

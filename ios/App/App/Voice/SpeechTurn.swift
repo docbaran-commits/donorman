@@ -33,6 +33,8 @@ struct SpeechModel {
     /// Gets the model from Apple if this phone doesn't have it yet.
     static func load(onProgress: @escaping @Sendable (Double) -> Void) async throws -> SpeechModel {
         guard let locale = await english() else { throw VoiceTrouble.unsupported }
+        // An app has to claim its language, even when the phone has the model already.
+        _ = try? await AssetInventory.reserve(locale: locale)
         let transcriber = DictationTranscriber(locale: locale, preset: .progressiveLongDictation)
         let status = await AssetInventory.status(forModules: [transcriber])
         if status == .unsupported { throw VoiceTrouble.unsupported }
@@ -60,6 +62,12 @@ struct SpeechModel {
         return SpeechModel(locale: locale, format: format)
     }
 
+    /// Whether listening failed because this phone has no model to listen with.
+    static func isMissing(_ error: Error) -> Bool {
+        guard let code = (error as? SFSpeechError)?.code else { return false }
+        return code == .noModel || code == .assetLocaleNotAllocated
+    }
+
     /// Loads the model into memory, so that the first turn starts right away too.
     func warmUp() async {
         let analyzer = SpeechAnalyzer(modules: [transcriber()], options: Self.options)
@@ -79,12 +87,25 @@ struct SpeechTurn {
     private let analyzer: SpeechAnalyzer
     private let text: Task<String, Error>
 
-    /// `onText` gets everything that was said so far, every time there is more of it.
-    init(number: Int, model: SpeechModel, onText: @escaping @Sendable (String) -> Void) {
+    /// `onText` gets everything that was said so far, every time there is more of it, and
+    /// `onLost` the reason when the recognizer gives up.
+    init(
+        number: Int,
+        model: SpeechModel,
+        onText: @escaping @Sendable (String) -> Void,
+        onLost: @escaping @Sendable (Error) -> Void
+    ) {
         let transcriber = model.transcriber()
         self.number = number
         analyzer = SpeechAnalyzer(modules: [transcriber], options: SpeechModel.options)
-        text = Task { try await Self.read(transcriber, onText: onText) }
+        text = Task<String, Error> {
+            do {
+                return try await Self.read(transcriber, onText: onText)
+            } catch {
+                onLost(error)
+                throw error
+            }
+        }
     }
 
     /// `words` are names and terms that are likely to be said.

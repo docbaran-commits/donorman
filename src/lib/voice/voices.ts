@@ -10,6 +10,8 @@ export type VoiceChoice = {
   accent: string
   /** "Karen" */
   name: string
+  /** Apple's own word for its smoother versions, which people download themselves. */
+  grade?: "Enhanced" | "Premium"
 }
 
 const ACCENTS: [language: string, accent: string][] = [
@@ -26,9 +28,15 @@ const ACCENTS: [language: string, accent: string][] = [
 
 export const SILENT: VoiceChoice = { id: null, accent: "Silent", name: "Questions on the screen only" }
 
-/** One entry per accent and name, in the best quality on this phone, familiar accents first. */
+const gradeOf = ({ quality }: PhoneVoice) =>
+  quality === 3 ? "Premium" : quality === 2 ? "Enhanced" : undefined
+
+/** A phone can have the same standard voice twice. The "super compact" one sounds worse. */
+const rankOf = ({ id, quality }: PhoneVoice) => (id.includes(".super-compact.") ? quality - 0.5 : quality)
+
+/** One entry per accent and name, the smoothest on this phone, familiar accents first. */
 export function voiceChoices(voices: PhoneVoice[]): VoiceChoice[] {
-  const best = new Map<string, PhoneVoice & { choice: VoiceChoice; order: number }>()
+  const best = new Map<string, { choice: VoiceChoice; order: number; rank: number }>()
   for (const voice of voices) {
     const order = ACCENTS.findIndex(([language]) => language === voice.language)
     if (order < 0) continue
@@ -36,11 +44,14 @@ export function voiceChoices(voices: PhoneVoice[]): VoiceChoice[] {
     const name = voice.name.replace(/\s*\(.*\)$/, "")
     const accent = ACCENTS[order][1]
     const key = `${accent}:${name}`
-    if ((best.get(key)?.quality ?? 0) >= voice.quality) continue
-    best.set(key, { ...voice, order, choice: { id: voice.id, accent, name } })
+    const rank = rankOf(voice)
+    if ((best.get(key)?.rank ?? 0) >= rank) continue
+    best.set(key, { order, rank, choice: { id: voice.id, accent, name, grade: gradeOf(voice) } })
   }
   return [...best.values()]
-    .sort((a, b) => a.order - b.order || b.quality - a.quality || a.name.localeCompare(b.name))
+    .sort(
+      (a, b) => a.order - b.order || b.rank - a.rank || a.choice.name.localeCompare(b.choice.name)
+    )
     .map(({ choice }) => choice)
 }
 
@@ -54,13 +65,15 @@ export function chosenVoice(
   const choices = voiceChoices(voices)
   const same = choices.find(({ id }) => id === saved)
   if (same) return same
-  // A better version of the same voice may have replaced the one that was saved.
-  const savedVoice = voices.find(({ id }) => id === saved)
-  const [accent] = ACCENTS.flatMap(([code, name]) =>
-    code === (savedVoice?.language ?? language) ? [name] : []
-  )
+  // "com.apple.voice.compact.en-AU.Karen": Karen may be here in a smoother version by now,
+  // or that version may have been deleted.
+  const [, savedLanguage = language, savedName] =
+    /\.(en-[\w-]+)\.([^.]+)$/.exec(saved ?? "") ?? []
+  const accent = ACCENTS.find(([code]) => code === savedLanguage)?.[1]
+  const sameAccent = choices.filter((choice) => choice.accent === accent)
   return (
-    choices.find((choice) => choice.accent === accent) ??
+    sameAccent.find(({ name }) => name === savedName) ??
+    sameAccent[0] ??
     choices.find((choice) => choice.accent === "American") ??
     choices[0] ??
     SILENT

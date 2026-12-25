@@ -3,7 +3,7 @@
  * corrections. It never guesses: a number nobody explained stays "bare", and
  * "58" for a height stays open until someone says 5 foot 8 or 58 inches.
  */
-import type { Role } from "../board.ts"
+import { SLOT_LETTERS, type Role } from "../board.ts"
 import {
   combineFeetInches,
   mToTotalInches,
@@ -14,6 +14,7 @@ import {
 } from "../phm.ts"
 import {
   AGE_CUES,
+  BEFORE_A_NAME,
   DESCRIBING_WORDS,
   DETERMINERS,
   FEMALE_WORDS,
@@ -32,6 +33,7 @@ import {
   NOT_OURS_BEFORE,
   ORDINALS,
   SHE_WORDS,
+  SOUNDS_LIKE,
   TITLES,
   WEIGHT_CUES,
 } from "./vocabulary.ts"
@@ -46,6 +48,9 @@ import {
   YEAR_WORDS,
   type Token,
 } from "./words.ts"
+
+/** "Donor 5" is understood too, so that it can be turned away. */
+const HIGHEST = SLOT_LETTERS.length + 1
 
 export type Value =
   /** `sure` is false when the only clue was "he" or "she". */
@@ -112,9 +117,11 @@ function readRunTogether(number: number, raw: string): Value | null {
   return inches(combineFeetInches(Number(found[1]), Number(found[2] ?? found[3])))
 }
 
-export function findItems(tokens: Token[], knownNames: string[] = []): Item[] {
+/** With `nameIsAnswer`, "John" on its own is enough, because someone new was asked about. */
+export function findItems(tokens: Token[], knownNames: string[] = [], nameIsAnswer = false): Item[] {
   const reader = new Reader(tokens, knownNames)
-  return reader.read()
+  const items = reader.read()
+  return nameIsAnswer && items.every(({ is }) => is === "one") ? reader.readLoneName(items) : items
 }
 
 class Reader {
@@ -280,12 +287,16 @@ class Reader {
     const skip = this.text(i) === "number" || this.text(i) === "#" ? 1 : 0
     const k = i + skip
     const { value, raw, text } = this.at(k)
-    if (Number.isInteger(value) && value >= 1 && value <= 4) {
+    if (Number.isInteger(value) && value >= 1 && value <= HIGHEST) {
       const isValue =
         this.isValueAt(k) ||
         METER_WORDS.has(this.text(k + 1)) ||
         (value > 3 && this.isNumber(k + 1, 0, 11))
       return isValue && !skip ? null : { slot: value - 1, to: k + 1 }
+    }
+    const alike = SOUNDS_LIKE.get(text)
+    if (alike !== undefined) {
+      return LINKING_WORDS.has(this.text(k + 1)) ? { slot: alike, to: k + 1 } : null
     }
     const letter = LETTERS.get(text)
     if (letter === undefined) return null
@@ -322,7 +333,7 @@ class Reader {
       // "Second, a 33-year-old" carries on a list. "First," only starts one.
       return this.text(to) === "," && ordinal > 0 ? one(null, true) : null
     }
-    if (text === "number" && this.isNumber(k + 1, 1, 4) && LINKING_WORDS.has(this.text(k + 2))) {
+    if (text === "number" && this.isNumber(k + 1, 1, HIGHEST) && LINKING_WORDS.has(this.text(k + 2))) {
       return { is: "one", slot: this.at(k + 1).value - 1, fresh: false, other: false, from: i, to: k + 2 }
     }
     const placed = ["in", "from", "at", "is", "'s", "has", "who"].includes(this.text(k + 1))
@@ -436,6 +447,16 @@ class Reader {
     if (this.startsValue(i + length + skip)) return this.nameItem(i, length, false)
     const inList = is === "count" || (is === "name" && this.onlyJoins(last?.to ?? 0, i))
     return inList ? this.nameItem(i, length, false) : null
+  }
+
+  /** "John.", "Um, Mr. Smith" or "The next one is Miami", and nothing else. */
+  readLoneName(items: Item[]): Item[] {
+    const before = ({ kind, text, value }: Token) =>
+      kind === "mark" || value === 1 || BEFORE_A_NAME.has(text)
+    const from = this.tokens.findIndex((token) => !before(token))
+    const length = from < 0 ? 0 : this.nameLength(from, true)
+    const isAll = this.tokens.slice(from + length).every(({ kind }) => kind === "mark")
+    return length > 0 && isAll ? [this.nameItem(from, length, false)] : items
   }
 
   private onlyJoins(from: number, to: number) {

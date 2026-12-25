@@ -30,7 +30,7 @@ SAY IT OR TYPE IT
 Tell DonorMan the sex, age, height, and weight of the donor and the recipient, in any order and in any units. It reads back what it heard, asks for whatever is missing, and gives the PHM ratio out loud in the voice you choose. Or type: a big built-in keypad walks you through eight values.
 
 SEVERAL DONORS, SEVERAL RECIPIENTS
-Up to three of each, by name, with a table of every combination. Tap or ask for any pair.
+Up to four of each, by name, with a table of every combination. Tap or ask for any pair.
 
 SEND IT TO YOUR COLLEAGUES
 One clear picture with every pair and the numbers behind it, with or without names.
@@ -70,7 +70,7 @@ Initial release of DonorMan for iPhone and iPad.
 • BMI and DuBois BSA for each person
 • Undersize / oversize caution bands
 • Say it or type it, in light or dark mode
-• Up to three donors and three recipients, with a table of every pair
+• Up to four donors and four recipients, with a table of every pair
 • Send the results as a picture
 ```
 
@@ -117,6 +117,8 @@ To try the app by typing: start the trial, tap “Recipient first” or “Donor
 To try it by voice (iOS 26 or later): tap “Say it”, allow the microphone, and say “The donor is 40, female, 5 foot 7, 70 kilos. The recipient is 55, male, 5 foot 7, 70 kilos.” DonorMan reads it back and asks whether everything is right. Say “Yes” to hear the PHM ratio. The microphone is used only after that tap, and speech is recognized on the device.
 
 Example: recipient male, 55, 5′7″, 70 kg; donor female, 40, 5′7″, 70 kg gives 0.85, Undersized. Change the donor weight to 80 kg and it reads 0.92, Acceptable size.
+
+The formulas, their sources and the clinical disclaimer are in the guide (the “?” at the top). The privacy policy is at the end of the guide.
 ```
 
 ## Screenshots to upload

@@ -102,7 +102,7 @@ export const TERMS: Record<TermId, Term> = {
     id: "voice",
     title: "Talking to DonorMan",
     plain:
-      "Tap the microphone and say what you know, in any order and in any units. DonorMan reads it back, asks for whatever is missing, and gives the PHM ratio once you say it is right. It needs iOS 26 or later. Some things you can say:",
+      "Tap the microphone and say what you know, in any order and in any units. The microphone is blue while DonorMan is listening. DonorMan reads it back, asks for whatever is missing, and gives the PHM ratio once you say it is right. It needs iOS 26 or later. Some things you can say:",
     read: [
       { value: "“John and Miami”", meaning: "The PHM ratio for that pair" },
       { value: "“Read them all”", meaning: "Every pair, out loud" },
@@ -116,7 +116,7 @@ export const TERMS: Record<TermId, Term> = {
     id: "compare",
     title: "Several donors or recipients",
     plain:
-      "There is room for three of each. Tap “+ Donor” or “+ Recipient” to add one. The table shows the PHM ratio of every pair: tap a square to see that pair at the top. You can also swipe from one person to the next, or tap A, B or C.",
+      "There is room for four of each. Tap “+ Donor” or “+ Recipient” to add one. The table shows the PHM ratio of every pair: tap a square to see that pair at the top. You can also swipe from one person to the next, or tap A, B, C or D.",
   },
   label: {
     id: "label",

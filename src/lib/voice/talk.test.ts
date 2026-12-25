@@ -23,7 +23,7 @@ import {
   type Dice,
   type Truth,
 } from "./spoken-cases.ts"
-import { answer, choicesFor, openTalk, resume, type Talk } from "./talk.ts"
+import { answer, askForAnother, choicesFor, openTalk, resume, type Talk } from "./talk.ts"
 import { personAt } from "./understand.ts"
 
 /** Runs a conversation: what the person says, then what DonorMan must reply. */
@@ -83,12 +83,12 @@ describe("a whole case by voice", () => {
     ])
   })
 
-  it("says so when there is no room for a fourth, and changes nobody else", () => {
-    const full = after("donor A is 20, donor B is 30, donor C is 40")
-    const reply = answer(full, "the fourth donor is 50. He weighs 80 kilos.")
-    assert.equal(reply.say, `I can only hold three donors. ${full.question}`)
+  it("says so when there is no room for a fifth, and changes nobody else", () => {
+    const full = after("donor A is 20, donor B is 30, donor C is 40, donor D is 50")
+    const reply = answer(full, "the fifth donor is 60. He weighs 80 kilos.")
+    assert.equal(reply.say, `I can only hold 4 donors. ${full.question}`)
     assert.deepEqual(reply.talk.people.board, full.people.board)
-    assert.match(answer(openTalk(createBoard()).talk, "I have 4 donors").say, /I can only hold three donors\./)
+    assert.match(answer(openTalk(createBoard()).talk, "I have 5 donors").say, /I can only hold 4 donors\./)
   })
 
   it("never gives a PHM before someone has checked the values", () => {
@@ -189,6 +189,87 @@ describe("asking for any pair", () => {
       answer(child, "yes").say,
       "The PHM ratio is 1.34, oversized. Caution: PHM is not validated for pediatric recipients."
     )
+  })
+})
+
+describe("adding someone to the results", () => {
+  const pair = after(PAIR, "yes")
+  const adding = askForAnother(pair, "donor").talk
+  const shown = ({ people: { board } }: Talk) => [board.recipient.index, board.donor.index]
+
+  it("just listens, then gives the PHM for whoever is new", () => {
+    const { talk, say, listen } = askForAnother(pair, "donor")
+    assert.deepEqual([talk.stage, say, listen], ["ask", "", true])
+    assert.equal(talk.question, "Now tell me about the next donor.")
+    const done = converse(
+      [
+        ["Miami", "Got it. The Miami donor. Tell me about the Miami donor: sex, age, height and weight."],
+        ["35, male, 6 foot", "Thank you. 35-year-old man, 6 feet. How much does the Miami donor weigh?"],
+        ["180 pounds", "Got it. 180 pounds. Is everything right?"],
+        ["yes", "The PHM ratio for the recipient and the Miami donor is 0.98, acceptable size."],
+        ["say that again", "The PHM ratio for the recipient and the Miami donor is 0.98, acceptable size."],
+        [
+          "read them all",
+          "PHM ratios: the first donor, 0.72, severely undersized; the Miami donor, 0.98, acceptable size.",
+        ],
+      ],
+      talk
+    )
+    assert.deepEqual(shown(done), [0, 1])
+  })
+
+  it("compares someone new with everyone on the other side", () => {
+    const { talk } = askForAnother(after(MANY, "yes"), "recipient")
+    const done = converse(
+      [
+        ["Sammy, 44, female, 5'5, 60 kilos", "Got it. Sammy: 44-year-old woman, 5 foot 5, 60 kilos. Is everything right?"],
+        [
+          "yes",
+          "PHM ratios for Sammy: the Miami donor, 1.52, oversized; the Georgia donor, 0.99, acceptable size; the Tampa donor, 1.86, oversized.",
+        ],
+      ],
+      talk
+    )
+    assert.deepEqual(shown(done), [2, 0])
+  })
+
+  it("goes back to the results when nobody comes after all", () => {
+    assert.deepEqual(choicesFor(adding), ["Cancel"])
+    for (const said of ["Cancel", "never mind", "no", "that's all", "go back", "I don't know"]) {
+      const { talk, say, listen } = answer(adding, said)
+      assert.deepEqual([talk.stage, say, listen], ["result", "Okay.", true], said)
+      assert.equal(talk.people.board, pair.people.board)
+      assert.equal(talk.people.expected.donor, 1)
+    }
+    // The same when it was said out loud.
+    converse([["I have another donor", "Got it. Now tell me about the next donor."], ["never mind", "Okay."]], pair)
+  })
+
+  it("still checks what was said when the others are not coming", () => {
+    const talk = after("I have 3 recipients. The donor is 40, female, 5'7, 70 kilos. John is 52, male, 5'10, 90 kilos")
+    assert.equal(talk.question, "Now tell me about the next recipient.")
+    assert.deepEqual(choicesFor(talk), ["That’s all"])
+    assert.equal(answer(talk, "That’s all").say, "Okay. Is everything right?")
+  })
+
+  it("follows a tap back to a finished pair", () => {
+    const typing = boardReducer(adding.people.board, { type: "add", role: "donor" })
+    assert.equal(resume(adding, typing).talk.stage, "ask")
+    const back = resume(resume(adding, typing).talk, boardReducer(typing, { type: "select", donor: 0 }))
+    assert.deepEqual([back.talk.stage, back.say, back.talk.people.expected.donor], ["result", "", 1])
+  })
+
+  it("starts from results that were typed", () => {
+    const { talk, say } = openTalk(pair.people.board, "recipient")
+    assert.deepEqual([talk.question, say], ["Now tell me about the next recipient.", ""])
+    // Asking twice changes nothing.
+    assert.equal(askForAnother(talk, "recipient").talk, talk)
+    assert.equal(askForAnother(talk, "donor").talk.question, "Now tell me about the next donor.")
+  })
+
+  it("has no room for a fifth", () => {
+    const full = after("donor A is 20, donor B is 30, donor C is 40, donor D is 50")
+    assert.equal(askForAnother(full, "donor").say, "I can only hold 4 donors.")
   })
 })
 

@@ -10,6 +10,7 @@ import {
   formatDraft,
   hasValue,
   isBlank,
+  selectPerson,
   titleOf,
   valueText,
   type Action,
@@ -21,17 +22,20 @@ import {
 const ROLE_NAMES: Record<Role, string> = { recipient: "Recipient", donor: "Donor" }
 
 /**
- * One side of the match: up to three people on a slider. Swipe it, or tap a
+ * One side of the match: up to four people on a slider. Swipe it, or tap a
  * letter; both the answer above and the table below follow.
  */
 export function PersonRow({
   board,
   role,
   send,
+  onAdd,
 }: {
   board: Board
   role: Role
   send: Dispatch<Action>
+  /** In a conversation, an empty place works like "+ Donor". */
+  onAdd: ((role: Role) => void) | null
 }) {
   const { slots, index } = board[role]
   const track = useRef<HTMLDivElement>(null)
@@ -71,7 +75,7 @@ export function PersonRow({
       const next = Math.round(slider.scrollLeft / slider.clientWidth)
       if (next === shown.current) return
       if (Math.abs(slider.scrollLeft - next * slider.clientWidth) > 2) return
-      send(role === "donor" ? { type: "select", donor: next } : { type: "select", recipient: next })
+      send(selectPerson(role, next))
     }, 80)
   }
 
@@ -87,9 +91,7 @@ export function PersonRow({
               aria-pressed={i === index}
               aria-label={`${titleOf(board, role, i)}${isBlank(slot) ? ", empty" : ""}`}
               data-empty={isBlank(slot) ? "" : undefined}
-              onClick={() =>
-                send(role === "donor" ? { type: "select", donor: i } : { type: "select", recipient: i })
-              }
+              onClick={() => (onAdd && isBlank(slot) ? onAdd(role) : send(selectPerson(role, i)))}
               className="slot"
             >
               {SLOT_LETTERS[i]}

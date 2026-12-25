@@ -8,12 +8,14 @@ import {
   SLOT_LETTERS,
   createBoard,
   joinWords,
+  matchOf,
   matchPeople,
   missingFields,
   rolesInOrder,
   valueText,
   type Board,
   type Field,
+  type Role,
 } from "../board.ts"
 import {
   CHECK,
@@ -24,6 +26,7 @@ import {
   describe,
   nameOf,
   questionFor,
+  sayFull,
   sayMissing,
   sayResults,
   type Result,
@@ -61,6 +64,8 @@ export type Talk = {
   unchecked: boolean
   /** Who the last answer was about, so "and Bill?" keeps the donor. */
   about: { recipient: Who | null; donor: Who | null }
+  /** Everyone whose results have been up, so the next ones can be about who is new. */
+  seen: Who[]
   turns: number
   undo: Talk | null
 }
@@ -80,8 +85,8 @@ const NOBODY = { recipient: null, donor: null }
 
 /* ── Starting ──────────────────────────────────────────────────────────── */
 
-/** Voice can start on a blank board, or carry on from one that was typed. */
-export function openTalk(board: Board): Reply {
+/** Voice can start on a blank board, or carry on from one that was typed, perhaps with someone new. */
+export function openTalk(board: Board, someone?: Role): Reply {
   const talk: Talk = {
     people: peopleFrom(board),
     stage: "ask",
@@ -91,12 +96,18 @@ export function openTalk(board: Board): Reply {
     unknown: [],
     unchecked: false,
     about: NOBODY,
+    seen: [],
     turns: 0,
     undo: null,
   }
   if (everyone(talk.people).length === 0) return { talk, say: OPENING, listen: true }
   // Typed values were entered by hand, so they are not read back.
-  const known = { ...talk, told: everyone(talk.people).flatMap((who) => keysOf(talk.people, who)) }
+  const known: Talk = {
+    ...talk,
+    told: everyone(talk.people).flatMap((who) => keysOf(talk.people, who)),
+    seen: finished(talk.people),
+  }
+  if (someone) return askForAnother(known, someone)
   return isComplete(known) ? quietly(known) : step(known)
 }
 
@@ -106,7 +117,7 @@ const ASK_ANYTHING = "Ask for any pair, or add someone."
  * Back to talking after something was typed or tapped. Whatever was typed is not
  * read back, and settles any question about it.
  */
-export function resume(talk: Talk, board: Board): Reply {
+export function resume(talk: Talk, board: Board, someone?: Role): Reply {
   const before = talk.people
   const after: People = { ...before, board }
   const typed = (who: Who, field: Field) => keyOf(before, who, field) !== keyOf(after, who, field)
@@ -122,23 +133,77 @@ export function resume(talk: Talk, board: Board): Reply {
     ...talk,
     people,
     told: [...talk.told, ...typedKeys],
+    seen: talk.seen.filter((who) => missingFields(personAt(people, who)).length === 0),
     undo: typedKeys.length > 0 ? null : talk.undo,
   }
+  if (someone) return askForAnother(next, someone)
   const { expected } = people
   if (everyone(people).length === 0 && expected.donor + expected.recipient === 0) {
     return { talk: { ...next, stage: "ask", asked: null, question: OPENING }, say: OPENING, listen: true }
   }
+  // Back to a finished pair on the screen: nobody else is coming for now.
+  const wentBack = board !== before.board && !board.active && matchOf(board) !== null
+  if (wentBack && !next.unchecked) return quietly(nobodyElse(next))
   return isComplete(next) && !next.unchecked ? quietly(next) : step(next)
 }
 
 const isComplete = (talk: Talk) => nextQuestion(talk) === null && resultsOf(talk.people).length > 0
 
 /** Straight to the results, which are on the screen, without a word. */
-const quietly = (talk: Talk): Reply => ({
-  talk: { ...talk, stage: "result", asked: null, question: ASK_ANYTHING },
-  say: "",
-  listen: true,
-})
+function quietly(talk: Talk): Reply {
+  const { people } = talk
+  // During typing, the calculator decides who is on the screen.
+  const turned = people.board.active ? people : turnTo(people, resultsOf(people))
+  return {
+    talk: {
+      ...talk,
+      people: turned,
+      stage: "result",
+      asked: null,
+      question: ASK_ANYTHING,
+      seen: finished(people),
+    },
+    say: "",
+    listen: true,
+  }
+}
+
+/** "+ Donor" was tapped: like saying "another donor", but it listens without a word. */
+export function askForAnother(talk: Talk, role: Role): Reply {
+  const { people } = talk
+  const used = slotsOf(people, role)
+  const slot = SLOT_LETTERS.findIndex((_, n) => !used.includes(n))
+  if (slot < 0) return { talk, say: sayFull(role), listen: true }
+  const who: Who = { role, slot }
+  if (talk.stage === "ask" && sameWho(talk.asked?.who, who)) return { talk, say: "", listen: true }
+  const expected = { ...people.expected }
+  expected[role] = Math.max(expected[role], used.length + 1)
+  const next: People = { ...people, expected }
+  const asked = { who, fields: [...FIELDS] }
+  return {
+    talk: { ...talk, people: next, stage: "ask", asked, question: questionFor(next, asked), undo: talk },
+    say: "",
+    listen: true,
+  }
+}
+
+/** Whether the question is about someone nobody has said a word about yet. */
+function isStillToCome({ people, asked }: Talk) {
+  return !!asked?.who.role && !slotsOf(people, asked.who.role).includes(asked.who.slot)
+}
+
+/** They wanted to add someone to results they already have, so they can change their mind. */
+const canCallOff = (talk: Talk) => isStillToCome(talk) && resultsOf(talk.people).length > 0
+
+/** Stops waiting for anyone who has not been described yet. */
+function nobodyElse(talk: Talk): Talk {
+  const { people } = talk
+  const expected = {
+    recipient: slotsOf(people, "recipient").length,
+    donor: slotsOf(people, "donor").length,
+  }
+  return { ...talk, people: { ...people, expected } }
+}
 
 /* ── Answering ─────────────────────────────────────────────────────────── */
 
@@ -159,7 +224,8 @@ export function answer(talk: Talk, text: string): Reply {
     ...talk,
     people: heard.people,
     stage: "ask",
-    unchecked: true,
+    // "Another donor" on its own adds nothing that has to be checked.
+    unchecked: talk.unchecked || isChange(talk.people, heard.people),
     told: [...talk.told, ...movedKeys(talk, heard.people)],
     turns: talk.turns + 1,
     undo: talk,
@@ -168,19 +234,25 @@ export function answer(talk: Talk, text: string): Reply {
   // No thanks for something that could not be used: the reason comes next.
   const refused = heard.values.length === 0 && heard.people.doubts.some(({ about }) => about === "range")
   const thanks = refused ? "Sorry." : talk.turns % 2 === 0 ? "Thank you." : "Got it."
-  const extra = heard.full ? ` I can only hold three ${heard.full}s.` : ""
+  const extra = heard.full ? ` ${sayFull(heard.full)}` : ""
   const asides = heard.stray.length > 0 ? ` I wasn’t sure about ${joinWords(heard.stray.map(String))}.` : ""
   return step({ ...next, told: back.told }, `${thanks}${back.text && ` ${back.text}`}${extra}${asides}`)
 }
 
-/** Whether anything was added, rather than only talked about. */
-function isNews(before: People, heard: Heard) {
-  const { people } = heard
+/** Whether anything is different about anyone. */
+function isChange(before: People, after: People) {
   return (
-    people.board !== before.board ||
-    people.loose !== before.loose ||
-    people.doubts !== before.doubts ||
-    people.waiting !== before.waiting ||
+    after.board !== before.board ||
+    after.loose !== before.loose ||
+    after.doubts !== before.doubts ||
+    after.waiting !== before.waiting
+  )
+}
+
+/** Whether anything was added, rather than only talked about. */
+function isNews(before: People, { people }: Heard) {
+  return (
+    isChange(before, people) ||
     people.expected.donor !== before.expected.donor ||
     people.expected.recipient !== before.expected.recipient
   )
@@ -335,29 +407,50 @@ function show(people: People, { recipient, donor }: { recipient?: Who; donor?: W
   return { ...people, board }
 }
 
-function giveResults(talk: Talk, everything = false): Reply {
-  const { people } = talk
-  const results = resultsOf(people)
+/** The same, for one of these pairs: whichever is closest to the pair on the screen. */
+function turnTo(people: People, results: Result[]): People {
+  const { recipient, donor } = people.board
+  const likeness = (one: Result) =>
+    Number(one.recipient.slot === recipient.index) + Number(one.donor.slot === donor.index)
   const [first] = results
-  if (!first) return step(talk)
-  const current = results.find(
-    ({ recipient, donor }) =>
-      recipient.slot === people.board.recipient.index && donor.slot === people.board.donor.index
+  if (!first) return people
+  const closest = results.reduce((best, one) => (likeness(one) > likeness(best) ? one : best), first)
+  return likeness(closest) === 2 ? people : show(people, closest)
+}
+
+/** Everyone whose values are complete. */
+const finished = (people: People) =>
+  everyone(people).filter(
+    (who) => who.role !== null && missingFields(personAt(people, who)).length === 0
   )
+
+function giveResults(talk: Talk, everything = false): Reply {
+  const { people, seen } = talk
+  const all = resultsOf(people)
+  const [first] = all
+  if (!first) return step(talk)
+  // Someone who was added later is what they want to hear about, and to see.
+  const isNew = (who: Who) => !seen.some((one) => sameWho(one, who))
+  const fresh =
+    seen.length > 0 ? all.filter(({ recipient, donor }) => isNew(recipient) || isNew(donor)) : []
+  const news = fresh.length > 0 ? fresh : all
+  const results = everything ? all : news
+  const [{ recipient, donor }] = results
   const next: Talk = {
     ...talk,
-    people: current ? people : show(people, first),
+    people: turnTo(people, news),
     stage: "result",
     unchecked: false,
     asked: null,
     question: ASK_ANYTHING,
-    about: NOBODY,
+    about: results.length === 1 ? { recipient, donor } : NOBODY,
+    seen: finished(people),
   }
   if (results.length <= FEW || everything) {
     return { talk: next, say: `${sayResults(people, results)}${sayMissing(people)}`, listen: true }
   }
   const example = [first.recipient, first.donor].map((who) => nameOf(people, who)).join(" and ")
-  const say = `All ${results.length} combinations are on the screen.${sayMissing(people)} Ask for any pair, like ${example}, or say: read them all.`
+  const say = `All ${all.length} combinations are on the screen.${sayMissing(people)} Ask for any pair, like ${example}, or say: read them all.`
   return { talk: next, say, listen: true }
 }
 
@@ -365,7 +458,7 @@ function giveResults(talk: Talk, everything = false): Reply {
 function answerQuestion(talk: Talk, heard: Heard, text: string): Reply {
   const { people } = talk
   const again = (say: string): Reply => ({ talk, say: `${say} ${talk.question}`, listen: true })
-  if (heard.full) return again(`I can only hold three ${heard.full}s.`)
+  if (heard.full) return again(sayFull(heard.full))
   if (heard.stray.length > 0) {
     const [number] = heard.stray
     return again(`What is ${number}? For example, say: the donor is ${number} years old.`)
@@ -453,6 +546,9 @@ const YES =
   /^(yes|yeah|yep|yup|yea|correct|right|perfect|good|great|ok|okay|sure|exactly|affirmative|all good|all correct|go ahead|(that|it|everything|all of it)('s| is| looks| sounds)? (right|correct|good|perfect|fine)|(sounds|looks) (right|correct|good|perfect|fine)|it is|they are|that's it)( (yes|yeah|it is|that's (right|correct)|they are|please|thanks|thank you|correct|right|everything('s| is) (right|correct)))*$/
 const NO = /^(no|nope|nah|wrong|incorrect|not (quite|right|correct)|(that|it)('s| is) (wrong|not right|not correct|incorrect))$/
 
+/** "Now tell me about the next donor." "Never mind." */
+const CALL_OFF = /^(never ?mind|cancel( that| it)?|forget (it|that)|go back|not now|no|nope|nobody|no one)$/
+
 const COMMANDS: [Command, RegExp][] = [
   ["repeat", /^(repeat( that| it)?|say (that|it) again|again|what|what was that|what did you say|pardon( me)?|sorry|come again|excuse me|huh|one more time)$/],
   ["undo", /^(undo( that| it)?|go back|scratch that|strike that|take that back|cancel( that)?)$/],
@@ -485,6 +581,7 @@ export function commandIn(text: string, talk: Talk): Command | null {
     if (YES.test(plain)) return "yes"
     if (NO.test(plain)) return "no"
   }
+  if (canCallOff(talk) && CALL_OFF.test(plain)) return "done"
   const found = COMMANDS.find(([, pattern]) => pattern.test(plain))?.[0] ?? null
   if (found === "advice" && talk.stage !== "result") return null
   return found
@@ -559,8 +656,7 @@ function skip(talk: Talk): Reply {
   const { asked, people } = talk
   if (!asked) return { talk, say: talk.question, listen: true }
   const { who, fields, doubt } = asked
-  const nobodyYet = who.role && !slotsOf(people, who.role).includes(who.slot)
-  if (nobodyYet) return finish(talk)
+  if (isStillToCome(talk)) return finish(talk)
   return step(
     {
       ...talk,
@@ -576,12 +672,10 @@ function skip(talk: Talk): Reply {
 function finish(talk: Talk): Reply {
   if (talk.stage === "result") return { talk, say: "", listen: false }
   if (talk.stage === "check") return giveResults(talk)
-  const { people } = talk
-  const expected = {
-    recipient: slotsOf(people, "recipient").length,
-    donor: slotsOf(people, "donor").length,
-  }
-  return step({ ...talk, people: { ...people, expected } }, "Okay.")
+  const next = nobodyElse(talk)
+  // Back to the results that were already up, unless something has changed since.
+  if (isComplete(next) && !next.unchecked) return { ...quietly(next), say: "Okay." }
+  return step(next, "Okay.")
 }
 
 function swap(talk: Talk): Reply {
@@ -595,7 +689,7 @@ function swap(talk: Talk): Reply {
     focus: people.focus && flip(people.focus),
   }
   // Everything is read again, because every value now belongs to someone else.
-  const next: Talk = { ...talk, people: turned, told: [], unknown: [], about: NOBODY, undo: talk }
+  const next: Talk = { ...talk, people: turned, told: [], unknown: [], about: NOBODY, seen: [], undo: talk }
   return step({ ...next, unchecked: true }, "Okay, swapped.")
 }
 
@@ -611,17 +705,21 @@ function remove(talk: Talk, text: string): Reply {
   }
   const names = joinWords(named.map((who) => nameOf(talk.people, who)))
   const people = named.reduce(removePerson, talk.people)
-  const next: Talk = { ...talk, people, about: NOBODY, unchecked: true, undo: talk }
+  const seen = talk.seen.filter((who) => !named.some((one) => sameWho(one, who)))
+  const next: Talk = { ...talk, people, about: NOBODY, seen, unchecked: true, undo: talk }
   return step(next, `Okay, I removed ${names}.`)
 }
 
 /* ── Tapping an answer ─────────────────────────────────────────────────── */
 
 /** Questions with only a few possible answers can be answered with a tap as well. */
-export function choicesFor({ people, stage, asked }: Talk): string[] {
+export function choicesFor(talk: Talk): string[] {
+  const { people, stage, asked } = talk
   if (stage === "result") return []
   if (stage === "check") return ["Yes"]
   if (people.waiting) return people.waiting.among.map((who) => capital(nameOf(people, who)))
+  // Straight back to the results, or on to the check if something was said since.
+  if (canCallOff(talk)) return [talk.unchecked ? "That’s all" : "Cancel"]
   if (!asked) return []
   const { who, fields, doubt } = asked
   if (doubt?.about === "unit") return [`${doubt.amount} pounds`, `${doubt.amount} kilos`]

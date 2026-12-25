@@ -3,9 +3,8 @@
  * answer. The iPhone parts are behind `Phone`, so whole conversations can be
  * tested with a pretend one.
  */
-import type { Board } from "../board.ts"
-import { SLOT_LETTERS } from "../board.ts"
-import { answer, openTalk, preview, resume, type Reply, type Talk } from "./talk.ts"
+import { SLOT_LETTERS, createBoard, matchOf, type Board, type Role } from "../board.ts"
+import { answer, askForAnother, openTalk, preview, resume, type Reply, type Talk } from "./talk.ts"
 import {
   createEar,
   isOver,
@@ -33,14 +32,20 @@ export class PhoneError extends Error {
   }
 }
 
+/** What the phone reports during a turn. */
+export type Hearing = {
+  /** Everything that was said so far. */
+  text: (text: string) => void
+  level: (decibels: number) => void
+  /** It stopped listening by itself. */
+  lost: (trouble: Trouble) => void
+}
+
 export type Phone = {
   /** Gets permission and the speech model. Says how far a download is, from 0 to 1. */
   prepare(onProgress: (done: number) => void): Promise<void>
   /** Starts a turn. `words` are names and terms that are likely to be said. */
-  listen(
-    words: string[],
-    on: { text: (text: string) => void; level: (decibels: number) => void }
-  ): Promise<void>
+  listen(words: string[], on: Hearing): Promise<void>
   /** Ends the turn and returns everything that was said. */
   finish(): Promise<string>
   /** Ends the turn and forgets it. */
@@ -52,6 +57,7 @@ export type Phone = {
   rest(): Promise<void>
 }
 
+/** "Listening" is only said when the phone really is, because it turns the microphone blue. */
 export type Phase = "off" | "starting" | "speaking" | "listening" | "thinking" | "resting"
 
 export type Session = {
@@ -77,6 +83,22 @@ export const OFF: Session = {
   progress: null,
 }
 
+export type Screen = "start" | "type" | "talk" | "results"
+
+/**
+ * What to show. Whenever the conversation is on, the microphone is on the screen:
+ * under the results if there are any, and otherwise on the talking screen.
+ */
+export function screenFor(board: Board, { phase, talk, heard }: Session): Screen {
+  if (board.active) return "type"
+  const hasResult = matchOf(board) !== null
+  if (phase === "off") return hasResult ? "results" : "start"
+  // Someone who is described under the results lights up right away.
+  const describing = heard !== null && heard.values.length > 0
+  const asking = talk !== null && talk.stage !== "result"
+  return !hasResult || describing || asking ? "talk" : "results"
+}
+
 const WAITING = "I’ll wait. Tap the microphone when you’re ready."
 
 /** A download that stands still for this long is stuck, probably without internet. */
@@ -91,12 +113,16 @@ export class Assistant {
   private onShare: () => void = noop
   private showLoudness: (loudness: number) => void = noop
   private phone: Phone
+  /** The board as the calculator shows it. */
+  private board = createBoard()
   private session: Session = OFF
   private listeners = new Set<() => void>()
   /** Goes up with every change of course, so anything that comes in late is ignored. */
   private course = 0
   private turn: Turn | null = null
   private clock: ReturnType<typeof setInterval> | undefined
+  /** Resolves when the phone can listen. */
+  private ready: Promise<void> = Promise.resolve()
   /** Questions in a row that nobody answered, and answers in a row that made no sense. */
   private unanswered = 0
   private missed = 0
@@ -128,23 +154,41 @@ export class Assistant {
     }
   }
 
-  /** Begin, or carry on where it was left. */
-  async start(board: Board) {
+  /** Begin, or carry on where it was left, perhaps with someone new. */
+  async start(board: Board, someone?: Role) {
     const course = this.changeCourse()
+    this.board = board
+    const next = () => {
+      const { talk } = this.session
+      return talk ? resume(talk, this.board, someone) : openTalk(this.board, someone)
+    }
     this.set({ phase: "starting", words: "", heard: null, said: "", trouble: null, progress: null })
+    // The screen turns to them at once, while the phone gets ready.
+    if (someone) this.set({ talk: next().talk })
     this.unanswered = 0
     this.missed = 0
+    this.ready = this.getReady((progress) => {
+      if (course === this.course) this.set({ progress })
+    })
     try {
-      await this.getReady((progress) => {
-        if (course === this.course) this.set({ progress })
-      })
+      await this.ready
       if (course !== this.course) return
-      const { talk } = this.session
       this.set({ progress: null })
-      await this.perform(talk ? resume(talk, board) : openTalk(board))
+      await this.perform(next())
     } catch (error) {
       if (course === this.course) this.fail(error)
     }
+  }
+
+  /** "+ Donor" in a conversation: straight to listening for someone new, without a word. */
+  async add(board: Board, role: Role) {
+    const { talk, phase } = this.session
+    if (!talk || phase === "off" || phase === "resting" || phase === "starting") {
+      return this.start(board, role)
+    }
+    this.unanswered = 0
+    this.missed = 0
+    return this.perform(askForAnother(talk, role))
   }
 
   /** Someone may take their time to allow the microphone, but a download has to move. */
@@ -179,29 +223,34 @@ export class Assistant {
   async say(text: string) {
     const { talk, phase } = this.session
     if (!talk) return
-    const course = this.changeCourse()
     const reply = answer(talk, text)
-    if (phase === "resting") return this.take(reply)
-    if (phase === "speaking") await settled(this.phone.hush())
-    if (phase === "listening") await settled(this.phone.cancel())
-    if (course === this.course) await this.perform(reply)
+    return phase === "resting" ? this.take(reply) : this.perform(reply)
   }
 
   /** Something was typed or tapped, so the conversation is about that now. */
   adopt(board: Board) {
+    this.board = board
     const { talk } = this.session
-    if (talk && talk.people.board !== board) this.set({ talk: resume(talk, board).talk })
+    if (!talk || talk.people.board === board) return
+    const { talk: next } = resume(talk, board)
+    this.set({ talk: next })
+    if (next.people.board !== board) this.onBoard(next.people.board)
   }
 
   /** Someone is about to type, or a call comes in: keep what has been said so far, and stop. */
   async pause() {
-    const { talk, words, phase } = this.session
-    if (talk && phase === "listening" && words !== "") {
-      const reply = answer(talk, words)
-      // Nobody heard it being read back, so that still has to happen.
-      this.take({ ...reply, talk: { ...reply.talk, told: talk.told } })
-    }
+    this.keepWords()
     await this.rest()
+  }
+
+  private keepWords() {
+    const { talk, words, phase } = this.session
+    // While it is thinking, the phone is still checking the last words.
+    const unanswered = phase === "listening" || phase === "thinking"
+    if (!talk || !unanswered || words === "") return
+    const reply = answer(talk, words)
+    // Nobody heard it being read back, so that still has to happen.
+    this.take({ ...reply, talk: { ...reply.talk, told: talk.told } })
   }
 
   /** Back to a conversation that was left, without saying anything yet. */
@@ -234,11 +283,24 @@ export class Assistant {
     if (share) this.onShare()
   }
 
+  /** Say it and listen again. The screen changes at once, even if the phone needs a moment. */
   private async perform(reply: Reply) {
+    const { phase, words } = this.session
+    const { turn } = this
     const course = this.changeCourse()
-    this.set({ phase: reply.say === "" ? "thinking" : "speaking" })
+    this.set({
+      // With nothing to say first, it is still getting ready.
+      phase: reply.say !== "" ? "speaking" : phase === "starting" ? phase : "thinking",
+      // What they just said stays on the screen while it is answered.
+      words: phase === "thinking" ? words : "",
+      progress: null,
+    })
     this.take(reply)
     try {
+      if (phase === "starting") await this.ready
+      if (phase === "speaking") await settled(this.phone.hush())
+      if (turn) await settled(this.phone.cancel())
+      if (course !== this.course) return
       if (reply.say !== "") await within(speakLimit(reply.say), this.phone.speak(reply.say), undefined)
       if (course !== this.course) return
       await (reply.listen ? this.listen() : this.rest())
@@ -249,12 +311,12 @@ export class Assistant {
 
   private async listen() {
     const course = this.changeCourse()
-    const { talk } = this.session
+    const { talk, phase } = this.session
     if (!talk) return
     const ear = createEar()
     const turn = startTurn(Date.now())
     this.turn = turn
-    this.set({ phase: "listening", words: "", heard: null })
+    this.set({ phase: phase === "starting" ? phase : "thinking", words: "", heard: null })
     try {
       await inTime(
         START_LIMIT,
@@ -273,6 +335,11 @@ export class Assistant {
             if (talking) turn.loudAt = Date.now()
             this.showLoudness(loudness)
           },
+          lost: (trouble) => {
+            if (course !== this.course) return
+            this.keepWords()
+            this.fail(new PhoneError(trouble))
+          },
         })
       )
     } catch (error) {
@@ -280,7 +347,8 @@ export class Assistant {
       return
     }
     if (course !== this.course) return
-    // The waiting starts once the phone is really listening.
+    this.set({ phase: "listening" })
+    // The waiting starts now, and not while the microphone was opening.
     if (turn.text === "") turn.startedAt = turn.textAt = Date.now()
     this.clock = setInterval(() => {
       const { talk: now } = this.session
@@ -311,15 +379,10 @@ export class Assistant {
   }
 
   private async askAgain() {
-    const course = this.changeCourse()
-    await settled(this.phone.cancel())
     const { talk } = this.session
-    if (course !== this.course || !talk) return
+    if (!talk) return
     this.unanswered += 1
-    if (talk.stage === "result" || this.unanswered > 1) {
-      this.set({ phase: "thinking" })
-      return this.rest()
-    }
+    if (talk.stage === "result" || this.unanswered > 1) return this.rest()
     return this.perform({ talk, say: talk.question, listen: true })
   }
 
