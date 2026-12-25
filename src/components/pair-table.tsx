@@ -1,7 +1,6 @@
 import type { Dispatch } from "react"
 
 import {
-  SLOT_LETTERS,
   matchPeople,
   titleOf,
   usedSlots,
@@ -86,16 +85,6 @@ function PairSquare({
   )
 }
 
-/** Someone's name. `data-name` is what a shared picture shows when names are left out. */
 export function PersonTitle({ board, role, index }: { board: Board; role: Role; index: number }) {
-  const several = usedSlots(board, role).length > 1
-  const nameless = role === "donor" ? "Donor" : "Recipient"
-  return (
-    <span
-      data-name={several ? `${nameless} ${SLOT_LETTERS[index]}` : nameless}
-      className="person-title"
-    >
-      {titleOf(board, role, index)}
-    </span>
-  )
+  return <span className="person-title">{titleOf(board, role, index)}</span>
 }

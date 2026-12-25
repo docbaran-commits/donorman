@@ -11,7 +11,6 @@ import {
   hasValue,
   isBlank,
   titleOf,
-  usedSlots,
   valueText,
   type Action,
   type Board,
@@ -35,7 +34,6 @@ export function PersonRow({
   send: Dispatch<Action>
 }) {
   const { slots, index } = board[role]
-  const several = usedSlots(board, role).length > 1
   const track = useRef<HTMLDivElement>(null)
   const shown = useRef<number | null>(null)
   const settling = useRef(0)
@@ -89,7 +87,6 @@ export function PersonRow({
               aria-pressed={i === index}
               aria-label={`${titleOf(board, role, i)}${isBlank(slot) ? ", empty" : ""}`}
               data-empty={isBlank(slot) ? "" : undefined}
-              data-share-hide={!several || isBlank(slot) ? "" : undefined}
               onClick={() =>
                 send(role === "donor" ? { type: "select", donor: i } : { type: "select", recipient: i })
               }
@@ -103,7 +100,6 @@ export function PersonRow({
         <input
           key={index}
           type="text"
-          data-label-input
           enterKeyHint="done"
           autoComplete="off"
           autoCorrect="off"
@@ -122,12 +118,7 @@ export function PersonRow({
       </div>
       <div ref={track} onScroll={onScroll} className="slider">
         {slots.map((_, i) => (
-          <div
-            key={SLOT_LETTERS[i]}
-            inert={i !== index}
-            data-share-hide={i === index ? undefined : ""}
-            className="slide"
-          >
+          <div key={SLOT_LETTERS[i]} inert={i !== index} className="slide">
             {FIELDS.map((field) => (
               <ValueCell key={field} board={board} role={role} index={i} field={field} send={send} />
             ))}

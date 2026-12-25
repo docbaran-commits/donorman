@@ -157,7 +157,7 @@ export function VoiceStrip({
   onVoice: () => void
 }) {
   return (
-    <div className="voice-strip" data-share-hide>
+    <div className="voice-strip">
       <MicButton board={board} session={session} />
       <p className="voice-words" data-spoken={session.words !== "" ? "" : undefined}>
         {session.phase === "speaking" && session.said !== "" ? session.said : statusOf(session, 60)}

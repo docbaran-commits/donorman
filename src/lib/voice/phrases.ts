@@ -93,7 +93,7 @@ export function describe(person: Person, fields: readonly Field[] = FIELDS): str
 export const OPENING = "Tell me about the donor and the recipient, in any order."
 export const CHECK = "Is everything right?"
 export const HELP =
-  "Tell me the sex, age, height and weight of each donor and recipient, in any order. You can give them names. I ask for whatever is missing, and then you can ask for any pair."
+  "Tell me the sex, age, height and weight of each donor and recipient, in any order. You can give them names. I ask for whatever is missing. Then ask for any pair, or say: send it."
 
 function askField(name: string, field: Field, person: Person) {
   if (field === "sex") {

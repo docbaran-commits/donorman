@@ -1335,27 +1335,35 @@ button {
   }
 }
 
-/* ── Shared picture: one phone-width card on every device ──────────────── */
-.phone-shell[data-sharing] {
-  position: static;
-  width: 24.375rem;
-  max-width: none;
-  height: auto;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto;
-  grid-template-areas: "header" "answer" "people" "panel";
+/* ── Choosing the picture to send ──────────────────────────────────────── */
+.share-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 0.75rem;
+  min-height: 12rem;
+  margin-block: 1rem;
+}
+
+.share-choices[data-count="1"] {
+  grid-template-columns: minmax(0, 16rem);
+  justify-content: center;
+}
+
+.share-choice {
+  display: grid;
   gap: 0.625rem;
-  padding: 0.75rem;
+  border-radius: 0.875rem;
+  background: var(--action);
+  color: var(--on-action);
+  padding: 0.5rem 0.5rem 0.75rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
 }
 
-.phone-shell[data-sharing] .details-scroll,
-.phone-shell[data-sharing] .slider {
-  overflow: visible;
-  padding-top: 0;
-}
-
-.phone-shell[data-sharing] .term {
-  text-decoration-line: none;
+.share-choice img {
+  width: 100%;
+  border-radius: 0.5rem;
 }
 
 /* ── Native iOS purchase gate only: the browser version never shows this ── */

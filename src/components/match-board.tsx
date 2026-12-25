@@ -1,7 +1,6 @@
 "use client"
 
 import { useCallback, useContext, useEffect, useReducer, useRef, useState, type Dispatch } from "react"
-import { flushSync } from "react-dom"
 
 import { Answer } from "@/components/answer"
 import { Details } from "@/components/details"
@@ -10,6 +9,7 @@ import { Breadcrumbs, ExplainProvider, GuideContent } from "@/components/guide"
 import { HelpIcon, MicIcon, ShareIcon } from "@/components/icons"
 import { PersonRow } from "@/components/person-row"
 import { TrialCountdownContext } from "@/components/purchase-gate"
+import { ShareSheet } from "@/components/share-sheet"
 import { StartPanel } from "@/components/start-panel"
 import { VoicePanel, VoiceStrip } from "@/components/voice-panel"
 import { VoiceSheet } from "@/components/voice-sheet"
@@ -28,7 +28,8 @@ import {
   type Field,
   type Role,
 } from "@/lib/board"
-import { shareResult } from "@/lib/share"
+import { drawPicture, hasNames } from "@/lib/picture"
+import { sharePicture } from "@/lib/share"
 import { assistant } from "@/lib/voice/iphone"
 import type { Talk } from "@/lib/voice/talk"
 import { everyone } from "@/lib/voice/understand"
@@ -42,7 +43,7 @@ export function MatchBoard() {
   const [beforeClear, setBeforeClear] = useState<Before | null>(null)
   const [page, setPage] = useState<"calculator" | "guide">("calculator")
   const [choosingVoice, setChoosingVoice] = useState(false)
-  const [sharing, setSharing] = useState(false)
+  const [choosingPicture, setChoosingPicture] = useState(false)
   const shellRef = useRef<HTMLDivElement>(null)
   const countdown = useContext(TrialCountdownContext)
 
@@ -50,7 +51,8 @@ export function MatchBoard() {
     setBeforeClear(null)
     dispatch({ type: "restore", board: next })
   }, [])
-  const { session, support, voices, voice, setVoice } = useAssistant(board, onBoard)
+  const choosePicture = useCallback(() => setChoosingPicture(true), [])
+  const { session, support, voices, voice, setVoice } = useAssistant(board, onBoard, choosePicture)
   const { talk, phase } = session
 
   const match = matchOf(board)
@@ -142,18 +144,14 @@ export function MatchBoard() {
     return () => window.removeEventListener("keydown", onKeyDown)
   }, [page])
 
-  async function handleShare() {
-    if (!shellRef.current || sharing) return
+  /** Straight to the phone's share sheet, unless there are names to think about. */
+  async function share() {
     void assistant.rest()
-    // The picture shows the details, so close the number pad first.
-    flushSync(() => {
-      setSharing(true)
-      dispatch({ type: "activate", cell: null })
-    })
+    if (hasNames(board)) return choosePicture()
     try {
-      await shareResult(shellRef.current)
-    } finally {
-      setSharing(false)
+      await sharePicture(await drawPicture(board, true))
+    } catch {
+      choosePicture()
     }
   }
 
@@ -182,12 +180,10 @@ export function MatchBoard() {
           <div>
             <h1 className="font-heading text-[1.4rem] leading-tight">DonorMan</h1>
             {countdown && (
-              <p className="text-[0.75rem] font-semibold text-muted" data-share-hide>
-                {countdown}
-              </p>
+              <p className="text-[0.75rem] font-semibold text-muted">{countdown}</p>
             )}
           </div>
-          <div className="flex items-center" data-share-hide>
+          <div className="flex items-center">
             {(talking ? anythingHeard : !starting && !match) && (
               <button type="button" onClick={startOver} className="quiet-button">
                 Start over
@@ -209,9 +205,8 @@ export function MatchBoard() {
             {match && !talking && (
               <button
                 type="button"
-                aria-label="Share result"
-                disabled={sharing}
-                onClick={handleShare}
+                aria-label="Send the results"
+                onClick={share}
                 className="icon-button -mr-2"
               >
                 <ShareIcon className="size-6" />
@@ -268,7 +263,7 @@ export function MatchBoard() {
             ) : (
               match && (
                 <Details board={board} match={match} send={send}>
-                  <div className="details-actions" data-share-hide>
+                  <div className="details-actions">
                     {(["donor", "recipient"] as const).map((role) => (
                       <button
                         key={role}
@@ -303,6 +298,7 @@ export function MatchBoard() {
           if (phase === "resting") void assistant.start(board)
         }}
       />
+      {choosingPicture && <ShareSheet board={board} onClose={() => setChoosingPicture(false)} />}
     </ExplainProvider>
   )
 }

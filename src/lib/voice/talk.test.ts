@@ -148,6 +148,22 @@ describe("asking for any pair", () => {
     assert.equal(answer(talk, "how old is the Georgia donor").say, "The Georgia donor: 40 years old.")
   })
 
+  it("offers the picture when they want to send it", () => {
+    for (const said of ["send it", "Text this to Dr. Smith, please.", "can you email the results", "Share."]) {
+      const reply = answer(talk, said)
+      assert.equal(reply.share, true, said)
+      assert.equal(reply.say, "Okay. Tap the picture you want to send.")
+      assert.equal(reply.listen, false)
+    }
+    const early = answer(after(PAIR), "send it")
+    assert.equal(early.share, undefined)
+    assert.equal(early.say, "Let me check first. Is everything right?")
+    assert.equal(
+      answer(after("the donor is 40, female, 5'7"), "send it to the team").say,
+      "I need a little more first. How much does the donor weigh?"
+    )
+  })
+
   it("warns about children", () => {
     const child = after("donor 12 year old boy 5 feet 90 pounds, recipient 10 year old girl 4'8 75 pounds")
     assert.equal(

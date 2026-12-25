@@ -13,7 +13,7 @@ type Status = Awaited<ReturnType<typeof voiceStatus>>
  * The conversation, next to the calculator. The board belongs to the calculator:
  * the conversation is told about every change, and hands its own back.
  */
-export function useAssistant(board: Board, onBoard: (board: Board) => void) {
+export function useAssistant(board: Board, onBoard: (board: Board) => void, onShare: () => void) {
   const session = useSyncExternalStore(assistant.subscribe, assistant.getSession, () => OFF)
   const [status, setStatus] = useState<Status | null>(null)
 
@@ -32,7 +32,7 @@ export function useAssistant(board: Board, onBoard: (board: Board) => void) {
     }
   }, [])
 
-  useLayoutEffect(() => assistant.follow(onBoard), [onBoard])
+  useLayoutEffect(() => assistant.follow(onBoard, onShare), [onBoard, onShare])
   // Before anything else can be heard, so a spoken value never meets an old board.
   useLayoutEffect(() => assistant.adopt(board), [board])
 

@@ -69,12 +69,13 @@ async function begin(change?: Partial<Phone>, board = createBoard()) {
   const pretend = pretendPhone(change)
   const assistant = new Assistant(pretend.phone)
   let latest: Board = board
+  const onShare = mock.fn()
   assistant.follow((next) => {
     latest = next
-  })
+  }, onShare)
   void assistant.start(board)
   await settle()
-  return { ...pretend, assistant, board: () => latest }
+  return { ...pretend, assistant, board: () => latest, onShare }
 }
 
 beforeEach(() => mock.timers.enable({ apis: ["setInterval", "setTimeout", "Date"], now: 1_000_000 }))
@@ -144,6 +145,20 @@ describe("a conversation out loud", () => {
     assert.equal(log[1], log[0])
     await wait(8500)
     assert.equal(log[2], "(rests)")
+    assert.equal(assistant.getSession().phase, "resting")
+  })
+
+  it("shows the pictures when asked to send the results", async () => {
+    const { log, hears, assistant, onShare } = await begin()
+    await hears(PAIR)
+    await wait(2000)
+    await hears("yes")
+    await wait(1500)
+    assert.equal(onShare.mock.callCount(), 0)
+    await hears("send it to Dr. Smith")
+    await wait(3000)
+    assert.equal(onShare.mock.callCount(), 1)
+    assert.deepEqual(log.slice(-2), ["Okay. Tap the picture you want to send.", "(rests)"])
     assert.equal(assistant.getSession().phase, "resting")
   })
 

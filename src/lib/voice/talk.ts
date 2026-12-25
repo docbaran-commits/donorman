@@ -70,6 +70,8 @@ export type Reply = {
   listen: boolean
   /** Nothing was understood. It may not even have been meant for DonorMan. */
   missed?: true
+  /** They want to send the results, which takes a tap on a picture. */
+  share?: true
 }
 
 const NOBODY = { recipient: null, donor: null }
@@ -378,13 +380,7 @@ function answerQuestion(talk: Talk, heard: Heard, text: string): Reply {
     if (/^\W*(yes|yeah|yep|correct|right|everything)\b/i.test(text)) return giveResults(talk)
   }
   if (!wantsResult) return { ...again("Sorry, I didn’t get that."), missed: true }
-  if (talk.stage === "ask") {
-    // Not ready yet: ask for what is missing about the people they named.
-    const gap = named.find((who) => missingFields(personAt(people, who)).length > 0)
-    const focused = gap ? { ...people, focus: gap } : people
-    return step({ ...talk, people: focused }, "I need a little more first.")
-  }
-  if (talk.stage === "check") return again("Let me check first.")
+  if (talk.stage !== "result") return notYet(talk, named)
   if (named.length === 0) return giveResults(talk)
 
   const pick = (role: "recipient" | "donor") => named.filter((who) => who.role === role)
@@ -406,6 +402,15 @@ function answerQuestion(talk: Talk, heard: Heard, text: string): Reply {
     about: one ? { recipient: first.recipient, donor: first.donor } : talk.about,
   }
   return { talk: next, say: sayResults(people, results), listen: true }
+}
+
+/** There are no results yet: ask for what is missing, first about the people they named. */
+function notYet(talk: Talk, named: Who[] = []): Reply {
+  const { people, stage, question } = talk
+  if (stage === "check") return { talk, say: `Let me check first. ${question}`, listen: true }
+  const gap = named.find((who) => missingFields(personAt(people, who)).length > 0)
+  const focused = gap ? { ...people, focus: gap } : people
+  return step({ ...talk, people: focused }, "I need a little more first.")
 }
 
 /** "How old is John?", "what's the Miami donor's weight?" */
@@ -435,6 +440,7 @@ type Command =
   | "advice"
   | "swap"
   | "remove"
+  | "share"
 
 const YES =
   /^(yes|yeah|yep|yup|yea|correct|right|perfect|good|great|ok|okay|sure|exactly|affirmative|all good|all correct|go ahead|(that|it|everything|all of it)('s| is| looks| sounds)? (right|correct|good|perfect|fine)|(sounds|looks) (right|correct|good|perfect|fine)|it is|they are|that's it)( (yes|yeah|it is|that's (right|correct)|they are|please|thanks|thank you|correct|right|everything('s| is) (right|correct)))*$/
@@ -454,6 +460,8 @@ const COMMANDS: [Command, RegExp][] = [
   ["advice", /\b(best|better|should (i|we)|recommend|would you (take|pick|choose|use)|which (one|donor|recipient|heart|patient)s? (is|should|would|do you)|accept (it|this|the)|turn (it|this) down)\b/],
   ["swap", /^(swap|switch|reverse|flip)( (them|it|that|around|(the )?donors? and (the )?recipients?|(the )?recipients? and (the )?donors?))*$/],
   ["remove", /^(please )?(remove|delete|drop|forget|erase|get rid of|take out|clear)\b/],
+  // "Send it to my colleagues", "text this to the surgeon". A whole case has numbers in it.
+  ["share", /^((ok|okay|now|and|can you|could you|i want to|i'd like to|i would like to|let me|let's) )*(share|send|text|e ?mail|message|forward)( [^\s\d]+){0,8}$/],
 ]
 
 /** Recognized only when it is all that was said, so a case is never mistaken for one. */
@@ -518,6 +526,9 @@ function obey(talk: Talk, command: Command, text: string): Reply {
       return swap(talk)
     case "remove":
       return remove(talk, text)
+    case "share":
+      if (talk.stage !== "result") return notYet(talk)
+      return { ...stay("Okay. Tap the picture you want to send.", false), share: true }
   }
 }
 
