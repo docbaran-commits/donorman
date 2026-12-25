@@ -82,4 +82,4 @@ App Review Guideline 3.1.1 requires the trial screen to state the duration, what
 
 ## What this does not change
 
-Predicted heart mass formulas, sliders, caution bands, and share capture are unchanged. The purchase gate wraps the calculator only in the native iOS shell.
+Predicted heart mass formulas, data entry, caution bands, and share capture are unchanged. The purchase gate wraps the calculator only in the native iOS shell.
