@@ -34,8 +34,8 @@ export type Field = "sex" | "age" | "height" | "weight"
 
 export const ROLES: readonly Role[] = ["recipient", "donor"]
 export const FIELDS: readonly Field[] = ["sex", "age", "height", "weight"]
-/** Room for four recipients and four donors. Unused ones simply stay blank. */
-export const SLOT_LETTERS = ["A", "B", "C", "D"] as const
+/** Room for three recipients and three donors. Unused ones simply stay blank. */
+export const SLOT_LETTERS = ["A", "B", "C"] as const
 export const FEET_CHOICES = [3, 4, 5, 6, 7] as const
 export const LABEL_MAX_LENGTH = 80
 

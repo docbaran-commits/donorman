@@ -21,7 +21,7 @@ import {
 const ROLE_NAMES: Record<Role, string> = { recipient: "Recipient", donor: "Donor" }
 
 /**
- * One side of the match: up to four people on a slider. Swipe it, or tap a
+ * One side of the match: up to three people on a slider. Swipe it, or tap a
  * letter; both the answer above and the table below follow.
  */
 export function PersonRow({

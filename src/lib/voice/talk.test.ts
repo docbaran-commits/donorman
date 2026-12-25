@@ -72,6 +72,25 @@ describe("a whole case by voice", () => {
     ])
   })
 
+  it("takes a number on its own as the age when it asked for the age first", () => {
+    converse([
+      ["the donor is a woman", "Thank you. The donor: woman. What are the donor’s age, height and weight?"],
+      ["42", "Got it. 42 years old. What are the donor’s height and weight?"],
+      ["170", "Thank you. Is 170 the donor’s height, or weight?"],
+      ["height", "Got it. 170 centimeters. How much does the donor weigh?"],
+      ["70 kilos", "Thank you. 70 kilos. Now tell me about the recipient."],
+      ["50, 6 foot 1", "Got it. 50 years old, 6 foot 1. What are the recipient’s sex and weight?"],
+    ])
+  })
+
+  it("says so when there is no room for a fourth, and changes nobody else", () => {
+    const full = after("donor A is 20, donor B is 30, donor C is 40")
+    const reply = answer(full, "the fourth donor is 50. He weighs 80 kilos.")
+    assert.equal(reply.say, `I can only hold three donors. ${full.question}`)
+    assert.deepEqual(reply.talk.people.board, full.people.board)
+    assert.match(answer(openTalk(createBoard()).talk, "I have 4 donors").say, /I can only hold three donors\./)
+  })
+
   it("never gives a PHM before someone has checked the values", () => {
     const talk = after(PAIR)
     assert.equal(talk.stage, "check")

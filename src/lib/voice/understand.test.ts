@@ -132,11 +132,21 @@ describe("several people", () => {
     assert.deepEqual(show(people), ["RA John: Male 52 - -", "RB Bill: - 60 5′8″ 80 kg", "RC Sammy: - - - -"])
   })
 
-  it("holds no more than four a side", () => {
-    const four = after("donor A is 20, donor B is 30, donor C is 40, donor D is 50")
-    const heard = said("another donor, 60 years old, male", four)
-    assert.equal(heard.full, "donor")
-    assert.deepEqual(show(heard.people), show(four))
+  it("holds no more than three a side, and never mixes up a fourth with the others", () => {
+    const three = after("donor A is 20, donor B is 30, donor C is 40")
+    for (const text of [
+      "another donor, 60 years old, male",
+      "another donor, 60 years old. He weighs 80 kilos.",
+      "donor D is 50",
+      "the fourth donor is a woman, 5 foot 4",
+      "the fourth donor is 50. She weighs 60 kilos. She is 5 foot 4.",
+      "I have a donor in Tampa, 50, male, 80 kilos. He is 6 feet tall.",
+      "donor number 4 is 50 years old",
+    ]) {
+      const heard = said(text, three)
+      assert.equal(heard.full, "donor", text)
+      assert.deepEqual(show(heard.people), show(three), text)
+    }
   })
 })
 

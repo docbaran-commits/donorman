@@ -5,6 +5,7 @@
  */
 import {
   FIELDS,
+  SLOT_LETTERS,
   createBoard,
   joinWords,
   matchPeople,
@@ -162,7 +163,7 @@ export function answer(talk: Talk, text: string): Reply {
   // No thanks for something that could not be used: the reason comes next.
   const refused = heard.values.length === 0 && heard.people.doubts.some(({ about }) => about === "range")
   const thanks = refused ? "Sorry." : talk.turns % 2 === 0 ? "Thank you." : "Got it."
-  const extra = heard.full ? ` I can only hold four ${heard.full}s.` : ""
+  const extra = heard.full ? ` I can only hold three ${heard.full}s.` : ""
   const asides = heard.stray.length > 0 ? ` I wasn’t sure about ${joinWords(heard.stray.map(String))}.` : ""
   return step({ ...next, told: back.told }, `${thanks}${back.text && ` ${back.text}`}${extra}${asides}`)
 }
@@ -302,8 +303,8 @@ function nextQuestion({ people, unknown }: Talk): Asked {
   for (const role of focus?.role === order[1] ? [order[1], order[0]] : order) {
     const used = slotsOf(people, role)
     if (used.length >= Math.max(1, people.expected[role])) continue
-    const slot = [0, 1, 2, 3].find((n) => !used.includes(n))
-    if (slot !== undefined) return { who: { role, slot }, fields: [...FIELDS] }
+    const slot = SLOT_LETTERS.findIndex((_, n) => !used.includes(n))
+    if (slot >= 0) return { who: { role, slot }, fields: [...FIELDS] }
   }
   return null
 }
@@ -359,6 +360,7 @@ function giveResults(talk: Talk, everything = false): Reply {
 function answerQuestion(talk: Talk, heard: Heard, text: string): Reply {
   const { people } = talk
   const again = (say: string): Reply => ({ talk, say: `${say} ${talk.question}`, listen: true })
+  if (heard.full) return again(`I can only hold three ${heard.full}s.`)
   if (heard.stray.length > 0) {
     const [number] = heard.stray
     return again(`What is ${number}? For example, say: the donor is ${number} years old.`)

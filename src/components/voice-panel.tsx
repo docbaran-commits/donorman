@@ -174,7 +174,7 @@ export function VoiceStrip({
   )
 }
 
-/** The fewer people, the larger their values. Eight still fit without scrolling. */
+/** The fewer people, the larger their values. Six still fit without scrolling. */
 const sizeFor = (people: number) =>
   people <= 2 ? "large" : people <= 4 ? "medium" : people === 5 ? "small" : "tiny"
 

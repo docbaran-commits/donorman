@@ -24,7 +24,7 @@ import {
 import { ratioText, verdictFor } from "../verdict.ts"
 import { personAt, slotsOf, type Asked, type Doubt, type People, type Who } from "./understand.ts"
 
-const ORDINALS = ["first", "second", "third", "fourth"]
+const ORDINALS = ["first", "second", "third"]
 
 export const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 

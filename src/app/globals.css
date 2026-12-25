@@ -363,8 +363,8 @@ button {
   display: none;
 }
 
-/* Six to eight people: one heading for all of them, so the whole case can be
-   checked at a glance. */
+/* Six people: one heading for all of them, so the whole case can be checked at
+   a glance. */
 .voice-people[data-size="tiny"] {
   gap: 0.3125rem;
 }
@@ -1028,10 +1028,6 @@ button {
   line-height: 0.875rem;
 }
 
-.pair-table[data-columns="4"] .pair-word {
-  font-size: 0.6875rem;
-  letter-spacing: -0.01em;
-}
 
 /* One recipient leaves room to put the words beside the number. */
 .pair-table[data-columns="1"] .pair {

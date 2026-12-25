@@ -241,6 +241,8 @@ class Listener {
   /** People described before anyone was called a donor or a recipient. */
   private unlabeled: Who[] = []
   private sawLabel = false
+  /** There was no room for whoever came last, so "he weighs 80" is about nobody here. */
+  private turnedAway = false
   /** Weights still without a unit, which may come later: "80 and 90 kilos". */
   private unitless: { who: Who; amount: number }[] = []
   /** Weights whose unit someone confirmed. */
@@ -468,7 +470,11 @@ class Listener {
   }
 
   private findInRole(m: Mention, role: Role, askedWho: Who | null): Who | Who[] | null {
-    if (m.slot !== null) return { role, slot: m.slot }
+    if (m.slot !== null && m.slot < SLOT_LETTERS.length) return { role, slot: m.slot }
+    if (m.slot !== null) {
+      this.full = role
+      return null
+    }
     const used = this.used(role).map((slot): Who => ({ role, slot }))
     const near = [this.recent, askedWho].find((who) => who?.role === role) ?? null
     if (m.other && used.length > 1) {
@@ -589,7 +595,10 @@ class Listener {
     if (this.answerWhich(m)) return
     if (m.role) this.labelEarlier(m.role)
     const nothingNew = m.values.length === 0 && m.bare.length === 0
+    const goesOn = m.role === null && m.name === null && m.slot === null && !m.fresh && !m.other
+    if (this.turnedAway && goesOn) return
     const found = this.find(m)
+    this.turnedAway = found === null
     if (m.role) {
       this.sawLabel = true
       if (this.listing !== m.role) this.listing = null
@@ -671,9 +680,12 @@ class Listener {
     }
     const gaps = FIELDS.filter((field) => open(field) && !hasValue(person, field))
     const ways = waysToPlace(person, m.bare, m.fixed || gaps.length === 0 ? FIELDS.filter(open) : gaps)
-    // "40, 170, 80", when asked for the age, height and weight
+    // "40, 170, 80", when asked for the age, height and weight, or just "40" to begin with
     const inOrder = wanted.filter(open)
-    const answersInOrder = ways.find((way) => way.join() === inOrder.join())
+    const ageFirst = inOrder[0] === "age" && !m.fixed
+    const answersInOrder = ways.find(
+      (way) => way.join() === (ageFirst ? inOrder.slice(0, way.length) : inOrder).join()
+    )
     const way = ways.length === 1 ? ways[0] : answersInOrder
     if (way) {
       way.forEach((field, i) => {

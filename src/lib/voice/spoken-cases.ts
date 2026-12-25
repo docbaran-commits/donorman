@@ -61,8 +61,8 @@ export function makePerson(d: Dice, role: Role, name: string | null): Truth {
 }
 
 export function makeCase(d: Dice): Truth[] {
-  const donors = d.int(1, 4)
-  const recipients = d.int(1, 4)
+  const donors = d.int(1, 3)
+  const recipients = d.int(1, 3)
   const places = d.shuffle(PLACES)
   const names = d.shuffle(NAMES)
   const named = d.next() < 0.6
@@ -169,8 +169,8 @@ export function sayPerson(person: Truth, d: Dice, nth: number, of: number): stri
   const { role, name, sex, age } = person
   const who = noun(role, d)
   const values = sayValues(person, d)
-  const ordinal = ["first", "second", "third", "fourth"][nth]
-  const letter = "ABCD"[nth]
+  const ordinal = ["first", "second", "third"][nth]
+  const letter = "ABC"[nth]
   const phrase = `${numeral(age, d)}-year-old ${sex}`
   const others = d.shuffle(["height", "weight"] as const)
   const rest = others.map((field) => (field === "height" ? sayHeight(person, d) : sayWeight(person, d))).join(", ")

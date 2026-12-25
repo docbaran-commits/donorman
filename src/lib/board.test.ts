@@ -306,13 +306,13 @@ describe("several donors and recipients", () => {
     assert.equal(where(board), "donor sex")
   })
 
-  it("has room for four on each side and ignores a fifth", () => {
-    assert.equal(SLOT_LETTERS.length, 4)
+  it("has room for three on each side and ignores a fourth", () => {
+    assert.equal(SLOT_LETTERS.length, 3)
     let board = done
-    for (let i = 1; i < 4; i += 1) board = run(board, { type: "add", role: "donor" }, ...donorEntry)
-    assert.deepEqual(usedSlots(board, "donor"), [0, 1, 2, 3])
+    for (let i = 1; i < 3; i += 1) board = run(board, { type: "add", role: "donor" }, ...donorEntry)
+    assert.deepEqual(usedSlots(board, "donor"), [0, 1, 2])
     assert.equal(run(board, { type: "add", role: "donor" }), board)
-    assert.equal(run(board, { type: "select", donor: 4 }), board)
+    assert.equal(run(board, { type: "select", donor: 3 }), board)
   })
 
   it("lists every combination, skipping anyone unfinished", () => {
