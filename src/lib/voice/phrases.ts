@@ -22,7 +22,15 @@ import {
   type MatchResult,
 } from "../phm.ts"
 import { ratioText, verdictFor } from "../verdict.ts"
-import { personAt, slotsOf, type Asked, type Doubt, type People, type Who } from "./understand.ts"
+import {
+  everyone,
+  personAt,
+  slotsOf,
+  type Asked,
+  type Doubt,
+  type People,
+  type Who,
+} from "./understand.ts"
 
 const ORDINALS = ["first", "second", "third"]
 
@@ -205,6 +213,15 @@ export function sayResults(people: People, results: Result[]): string {
   }
   const young = results.some(({ recipient }) => (personAt(people, recipient).ageYears ?? 99) < 18)
   return young ? `${text} Caution: PHM is not validated for pediatric recipients.` : text
+}
+
+/** Whoever is not in the results yet, so that nobody is left out unnoticed. */
+export function sayMissing(people: People): string {
+  const gaps = everyone(people).flatMap((who) => {
+    const fields = missingFields(personAt(people, who))
+    return fields.length > 0 ? [`${whose(nameOf(people, who))} ${joinWords(fields)}`] : []
+  })
+  return gaps.length > 0 ? ` Still missing: ${gaps.join("; ")}.` : ""
 }
 
 function groupByDonor(people: People, results: Result[]) {

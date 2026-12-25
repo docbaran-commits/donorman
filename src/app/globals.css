@@ -401,6 +401,18 @@ button {
 }
 
 @media (min-height: 740px) {
+  .voice-people[data-size="tiny"] {
+    gap: 0.4375rem;
+  }
+
+  .voice-people[data-size="tiny"] .cell {
+    min-height: 2.5rem;
+  }
+
+  .voice-people[data-size="tiny"] .cell-value {
+    font-size: 1.3125rem;
+  }
+
   .voice-people[data-size="large"] .voice-values {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1081,7 +1093,7 @@ button {
 
 .details-table .person-title {
   display: block;
-  max-width: 6.5rem;
+  max-width: min(5.25rem, 22vw);
   margin-left: auto;
   text-overflow: ellipsis;
 }
@@ -1196,6 +1208,27 @@ button {
 
   .action-button {
     min-height: 2.875rem;
+  }
+}
+
+/* ── The smallest phones, or enlarged text: the results scroll as a page ── */
+@media (orientation: portrait) and (max-height: 600px) {
+  .phone-shell:has(.voice-strip) {
+    grid-template-rows: auto;
+    overflow-y: auto;
+    padding-bottom: 0;
+  }
+
+  .phone-shell:has(.voice-strip) .details-scroll {
+    flex: none;
+    overflow: visible;
+  }
+
+  .voice-strip {
+    position: sticky;
+    bottom: 0;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    background: var(--paper);
   }
 }
 
@@ -1335,9 +1368,8 @@ button {
 .share-choices {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
   gap: 0.75rem;
-  min-height: 12rem;
+  min-height: min(12rem, 42dvh);
   margin-block: 1rem;
 }
 
@@ -1348,6 +1380,8 @@ button {
 
 .share-choice {
   display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
   gap: 0.625rem;
   border-radius: 0.875rem;
   background: var(--action);
@@ -1357,8 +1391,10 @@ button {
   font-weight: 700;
 }
 
+/* The whole picture, with room left for the buttons when the phone is on its side. */
 .share-choice img {
-  width: 100%;
+  max-width: 100%;
+  max-height: max(7rem, calc(85dvh - 14rem));
   border-radius: 0.5rem;
 }
 

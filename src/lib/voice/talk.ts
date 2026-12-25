@@ -24,6 +24,7 @@ import {
   describe,
   nameOf,
   questionFor,
+  sayMissing,
   sayResults,
   type Result,
 } from "./phrases.ts"
@@ -349,10 +350,10 @@ function giveResults(talk: Talk, everything = false): Reply {
     about: NOBODY,
   }
   if (results.length <= FEW || everything) {
-    return { talk: next, say: sayResults(people, results), listen: true }
+    return { talk: next, say: `${sayResults(people, results)}${sayMissing(people)}`, listen: true }
   }
   const example = [first.recipient, first.donor].map((who) => nameOf(people, who)).join(" and ")
-  const say = `All ${results.length} combinations are on the screen. Ask for any pair, like ${example}, or say: read them all.`
+  const say = `All ${results.length} combinations are on the screen.${sayMissing(people)} Ask for any pair, like ${example}, or say: read them all.`
   return { talk: next, say, listen: true }
 }
 

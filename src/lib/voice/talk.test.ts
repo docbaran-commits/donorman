@@ -238,7 +238,12 @@ describe("changing course", () => {
 
   it("leaves out someone whose value nobody knows", () => {
     const talk = after("Donor 40 female 5'7 70 kilos, recipient John 52 male 5'10 90 kilos, recipient Bill 60 male 5'8")
-    assert.equal(answer(talk, "I don't know").say, "Okay. Is everything right?")
+    const checking = answer(talk, "I don't know")
+    assert.equal(checking.say, "Okay. Is everything right?")
+    // And says so, for whoever is not looking at the screen.
+    const results = answer(checking.talk, "yes")
+    assert.match(results.say, /^The PHM ratio for John and the donor is 0\.\d\d, .*\. Still missing: Bill’s weight\.$/)
+    assert.doesNotMatch(answer(results.talk, "John").say, /missing/)
   })
 
   it("stops waiting for people who are not coming", () => {

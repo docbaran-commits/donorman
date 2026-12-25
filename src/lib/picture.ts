@@ -31,6 +31,8 @@ const LEFT = 16
 const RIGHT = WIDTH - LEFT
 /** Pixels per unit: sharp when colleagues zoom in, and still a small file. */
 const SCALE = 3
+/** How far text may shrink to fit, before it is cut short. */
+const SMALLEST = 0.78
 
 const PAPER = "#f3efe6"
 const CARD = "#fffdf9"
@@ -281,6 +283,8 @@ type Style = {
   font?: keyof Fonts
   /** The widest it may get. Longer text gets a little smaller, and is then cut short. */
   room?: number
+  /** The smallest size it may get. */
+  least?: number
 }
 
 type Line = Style & { text: string }
@@ -323,9 +327,9 @@ class Pen {
   /** One line of text. `middle` is halfway up its capital letters. */
   write(text: string, x: number, middle: number, style: Style) {
     const { context } = this
-    const { size, color = INK, align = "center", room = Infinity } = style
+    const { size, color = INK, align = "center", room = Infinity, least = size * SMALLEST } = style
     const width = this.measure(text, style)
-    const points = width > room ? Math.max(size * 0.78, (size * room) / width) : size
+    const points = width > room ? Math.max(least, (size * room) / width) : size
     this.measure(text, { ...style, size: points })
     context.fillStyle = color
     context.textAlign = align
@@ -351,8 +355,15 @@ class Pen {
       .slice(1)
       .map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")])
     const widest = (lines: string[]) => Math.max(...lines.map((line) => this.measure(line, style)))
-    const best = splits.reduce((a, b) => (widest(b) < widest(a) ? b : a))
-    return best.map((line) => ({ ...style, text: line }))
+    const even = splits.reduce((a, b) => (widest(b) < widest(a) ? b : a))
+    const shrink = Math.min(1, room / widest(even))
+    const least = style.size * SMALLEST
+    const size = Math.max(least, style.size * shrink)
+    const linesOf = (lines: string[]) => lines.map((line) => ({ ...style, size, least, text: line }))
+    if (shrink >= SMALLEST) return linesOf(even)
+    // Too long even then: a full first line, and the beginning of the rest.
+    const full = splits.filter(([first]) => this.measure(first, { ...style, size }) <= room)
+    return linesOf(full.length > 0 ? full[full.length - 1] : even)
   }
 
   private measure(text: string, { size, weight, font = "sans" }: Style) {
