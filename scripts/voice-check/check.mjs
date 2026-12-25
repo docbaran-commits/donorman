@@ -1,9 +1,14 @@
-// The test cases, and whether DonorMan understood them. See run.sh.
-import { readFileSync, writeFileSync } from "node:fs"
+// The test cases, read aloud by the Mac, and whether DonorMan understood them. See run.sh.
+import { execFileSync } from "node:child_process"
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { resolve } from "node:path"
 
 import { createBoard } from "../../src/lib/board.ts"
 import { likelyWords } from "../../src/lib/voice/assistant.ts"
 import { answer, openTalk } from "../../src/lib/voice/talk.ts"
+
+/** American, British and Australian. */
+const VOICES = ["Samantha", "Daniel", "Karen"]
 
 const CONVERSATIONS = [
   [
@@ -55,24 +60,30 @@ const lines = CONVERSATIONS.flatMap((conversation) => {
   })
 })
 
+const cases = VOICES.flatMap((voice) => lines.map((line, i) => ({ ...line, voice, live: i < 5 })))
+
 const [task, file] = process.argv.slice(2)
 
 if (task === "prepare") {
-  const cases = lines.map(({ text, before }, i) => ({ text, words: likelyWords(before), live: i < 5 }))
-  writeFileSync(file, JSON.stringify(cases))
+  mkdirSync("sounds", { recursive: true })
+  const prepared = cases.map(({ text, before, voice, live }, i) => {
+    const sound = resolve("sounds", `${i}.wav`)
+    const format = ["--file-format=WAVE", "--data-format=LEF32@48000"]
+    execFileSync("say", ["-v", voice, "-o", sound, ...format, text])
+    return { sound, words: likelyWords(before), live }
+  })
+  writeFileSync(file, JSON.stringify(prepared))
 }
 
 if (task === "compare") {
+  const heard = JSON.parse(readFileSync(file, "utf8"))
   let wrong = 0
-  for (const { voice, texts } of JSON.parse(readFileSync(file, "utf8"))) {
-    console.log(`\n${voice}`)
-    lines.forEach(({ text, before, expected }, i) => {
-      const { say } = answer(before, texts[i])
-      const same = say === expected
-      if (!same) wrong += 1
-      console.log(`${same ? "ok   " : "WRONG"} said:  ${text}\n      heard: ${texts[i]}`)
-      if (!same) console.log(`      reply: ${say}\n      right: ${expected}`)
-    })
-  }
-  console.log(`\n${wrong} wrong`)
+  cases.forEach(({ text, before, expected, voice }, i) => {
+    const { say } = answer(before, heard[i])
+    const same = say === expected
+    if (!same) wrong += 1
+    console.log(`${same ? "ok   " : "WRONG"} ${voice} said: ${text}\n      heard: ${heard[i]}`)
+    if (!same) console.log(`      reply: ${say}\n      right: ${expected}`)
+  })
+  console.log(`\n${wrong} of ${cases.length} wrong`)
 }
