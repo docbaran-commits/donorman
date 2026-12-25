@@ -24,6 +24,7 @@
 		A11A000F2FE993A70072D4E9 /* VoiceConversation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11A000E2FE993A50072D4E9 /* VoiceConversation.swift */; };
 		A11A00112FE993A70072D4EA /* Ear.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11A00102FE993A50072D4EA /* Ear.swift */; };
 		A11A00132FE993A70072D4EB /* Mouth.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11A00122FE993A50072D4EB /* Mouth.swift */; };
+		A11A00162FE993A70072D4ED /* SpeechTurn.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11A00152FE993A50072D4ED /* SpeechTurn.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -48,6 +49,7 @@
 		A11A000E2FE993A50072D4E9 /* VoiceConversation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceConversation.swift; sourceTree = "<group>"; };
 		A11A00102FE993A50072D4EA /* Ear.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ear.swift; sourceTree = "<group>"; };
 		A11A00122FE993A50072D4EB /* Mouth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mouth.swift; sourceTree = "<group>"; };
+		A11A00152FE993A50072D4ED /* SpeechTurn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechTurn.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -115,6 +117,7 @@
 			children = (
 				A11A000C2FE993A50072D4E8 /* DonorVoicePlugin.swift */,
 				A11A000E2FE993A50072D4E9 /* VoiceConversation.swift */,
+				A11A00152FE993A50072D4ED /* SpeechTurn.swift */,
 				A11A00102FE993A50072D4EA /* Ear.swift */,
 				A11A00122FE993A50072D4EB /* Mouth.swift */,
 			);
@@ -211,6 +214,7 @@
 				A11A000F2FE993A70072D4E9 /* VoiceConversation.swift in Sources */,
 				A11A00112FE993A70072D4EA /* Ear.swift in Sources */,
 				A11A00132FE993A70072D4EB /* Mouth.swift in Sources */,
+				A11A00162FE993A70072D4ED /* SpeechTurn.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

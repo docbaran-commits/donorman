@@ -86,6 +86,7 @@ const speakLimit = (text: string) => 5000 + text.length * 150
 
 export class Assistant {
   private onBoard: (board: Board) => void = noop
+  private onShare: () => void = noop
   private showLoudness: (loudness: number) => void = noop
   private phone: Phone
   private session: Session = OFF
@@ -111,9 +112,10 @@ export class Assistant {
 
   getSession = () => this.session
 
-  /** Who keeps the board, and hears about every change the conversation makes to it. */
-  follow(onBoard: (board: Board) => void) {
+  /** Who keeps the board and hears about every change to it, and shows what can be sent. */
+  follow(onBoard: (board: Board) => void, onShare: () => void = noop) {
     this.onBoard = onBoard
+    this.onShare = onShare
   }
 
   /** How loud they are talking, from 0 to 1, for the ring around the microphone. */
@@ -202,10 +204,11 @@ export class Assistant {
 
   /* ── Taking turns ────────────────────────────────────────────────────── */
 
-  private take({ talk, say }: Reply) {
+  private take({ talk, say, share }: Reply) {
     const before = this.session.talk?.people.board
     this.set({ talk, said: say, heard: null })
     if (talk.people.board !== before) this.onBoard(talk.people.board)
+    if (share) this.onShare()
   }
 
   private async perform(reply: Reply) {
@@ -319,7 +322,7 @@ export class Assistant {
 }
 
 /** Names on the board and our own terms, so the phone spells them right. */
-function likelyWords({ people }: Talk): string[] {
+export function likelyWords({ people }: Talk): string[] {
   const names = everyone(people).flatMap((who) => {
     const name = personAt(people, who).label.trim()
     return name === "" ? [] : who.role === "donor" ? [name, `${name} donor`] : [name]

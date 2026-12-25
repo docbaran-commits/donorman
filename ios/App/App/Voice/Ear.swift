@@ -40,7 +40,7 @@ final class Ear: @unchecked Sendable {
         }
     }
 
-    private func hear(_ sound: AVAudioPCMBuffer) {
+    func hear(_ sound: AVAudioPCMBuffer) {
         lock.withLock {
             guard let output, let format else { return }
             onLevel(Self.decibels(of: sound))

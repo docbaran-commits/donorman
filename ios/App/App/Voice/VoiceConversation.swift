@@ -1,12 +1,5 @@
 import AVFoundation
-import CoreMedia
-import Speech
 import UIKit
-
-/// What went wrong, in the words the screens know.
-enum VoiceTrouble: String, Error {
-    case microphone, unsupported, download, failed
-}
 
 /// What the screens can ask for.
 protocol VoiceService: AnyObject, Sendable {
@@ -25,29 +18,10 @@ protocol VoiceService: AnyObject, Sendable {
     func soundChanged() async
 }
 
-/// One conversation. Apple's transcriber works on the phone itself, so neither the sound
-/// nor the words leave it.
+/// One conversation: takes turns speaking and listening, and looks after the sound.
 @available(iOS 26.0, *)
 actor VoiceConversation: VoiceService {
     typealias Notify = @Sendable (_ event: String, _ data: [String: Any]) -> Void
-
-    private struct Turn {
-        let number: Int
-        let analyzer: SpeechAnalyzer
-        let text: Task<String, Error>
-    }
-
-    /// The kind of English, and the kind of sound, that the transcriber works with.
-    private struct SpeechModel {
-        let locale: Locale
-        let format: AVAudioFormat
-    }
-
-    /// The model stays loaded between turns, so each one starts right away.
-    private static let options = SpeechAnalyzer.Options(
-        priority: .userInitiated,
-        modelRetention: .lingering
-    )
 
     private let notify: Notify
     private let ear: Ear
@@ -55,7 +29,7 @@ actor VoiceConversation: VoiceService {
     private var microphone: AVAudioEngine?
     private var model: SpeechModel?
     private var warmUp: Task<Void, Never>?
-    private var turn: Turn?
+    private var turn: SpeechTurn?
     /// Goes up with every change of course, so that whatever was still starting gives up.
     private var course = 0
     private var hasSound = false
@@ -73,7 +47,7 @@ actor VoiceConversation: VoiceService {
     }
 
     static func isSupported() async -> Bool {
-        await english() != nil
+        await SpeechModel.english() != nil
     }
 
     // MARK: - Getting ready
@@ -90,49 +64,15 @@ actor VoiceConversation: VoiceService {
         let before = warmUp
         warmUp = Task {
             _ = await before?.value
-            let analyzer = SpeechAnalyzer(modules: [Self.transcriber(for: model)], options: Self.options)
-            try? await analyzer.prepareToAnalyze(in: model.format)
-            await analyzer.cancelAndFinishNow()
+            await model.warmUp()
         }
     }
 
     private func speechModel() async throws -> SpeechModel {
         if let model { return model }
-        guard let locale = await Self.english() else { throw VoiceTrouble.unsupported }
-        let transcriber = DictationTranscriber(locale: locale, preset: .progressiveLongDictation)
-        let status = await AssetInventory.status(forModules: [transcriber])
-        if status == .unsupported { throw VoiceTrouble.unsupported }
-        do {
-            if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
-                let watching = request.progress.observe(\.fractionCompleted) { [notify] progress, _ in
-                    notify("progress", ["done": progress.fractionCompleted])
-                }
-                defer { watching.invalidate() }
-                try await request.downloadAndInstall()
-            }
-        } catch {
-            if status != .installed { throw VoiceTrouble.download }
-        }
-        guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else {
-            throw VoiceTrouble.unsupported
-        }
-        let model = SpeechModel(locale: locale, format: format)
-        self.model = model
-        return model
-    }
-
-    /// The phone's own kind of English, or else American.
-    private static func english() async -> Locale? {
-        let own = Locale.current
-        if own.language.languageCode == .english,
-           let locale = await DictationTranscriber.supportedLocale(equivalentTo: own) {
-            return locale
-        }
-        return await DictationTranscriber.supportedLocale(equivalentTo: Locale(identifier: "en_US"))
-    }
-
-    private static func transcriber(for model: SpeechModel) -> DictationTranscriber {
-        DictationTranscriber(locale: model.locale, preset: .progressiveLongDictation)
+        let loaded = try await SpeechModel.load { [notify] done in notify("progress", ["done": done]) }
+        model = loaded
+        return loaded
     }
 
     // MARK: - Listening
@@ -146,16 +86,12 @@ actor VoiceConversation: VoiceService {
         try openMicrophone()
         // From here on nothing that is said gets lost, even while the analyzer is starting.
         let sound = ear.open(in: model.format)
-        let transcriber = Self.transcriber(for: model)
-        let analyzer = SpeechAnalyzer(modules: [transcriber], options: Self.options)
-        let text = Task { try await self.read(transcriber, turn: number) }
-        turn = Turn(number: number, analyzer: analyzer, text: text)
-
-        let context = AnalysisContext()
-        context.contextualStrings[.general] = words
+        let turn = SpeechTurn(number: number, model: model) { [notify] text in
+            notify("heard", ["turn": number, "text": text])
+        }
+        self.turn = turn
         _ = await warmUp?.value
-        try await analyzer.setContext(context)
-        try await analyzer.start(inputSequence: sound)
+        try await turn.start(sound, words: words)
     }
 
     func finish() async throws -> String {
@@ -163,8 +99,7 @@ actor VoiceConversation: VoiceService {
         // The microphone hands over its sound every tenth of a second. Wait for the last bit.
         try? await Task.sleep(for: .milliseconds(100))
         ear.close()
-        try await turn.analyzer.finalizeAndFinishThroughEndOfInput()
-        let text = try await turn.text.value
+        let text = try await turn.finish()
         if self.turn?.number == turn.number { self.turn = nil }
         return text
     }
@@ -178,35 +113,7 @@ actor VoiceConversation: VoiceService {
         ear.close()
         guard let turn else { return }
         self.turn = nil
-        turn.text.cancel()
-        await turn.analyzer.cancelAndFinishNow()
-    }
-
-    /// Puts the phrases together. Each one gets better and better until it is final.
-    private func read(_ transcriber: DictationTranscriber, turn number: Int) async throws -> String {
-        var settled = ""
-        var guesses: [(range: CMTimeRange, text: String)] = []
-        for try await result in transcriber.results {
-            let text = String(result.text.characters)
-            let range = result.range
-            guesses.removeAll { guess in
-                range.isEmpty || guess.range.isEmpty || !guess.range.intersection(range).isEmpty
-            }
-            if result.isFinal {
-                settled = Self.join(settled, text)
-            } else {
-                guesses.append((range, text))
-            }
-            let soFar = guesses.reduce(settled) { Self.join($0, $1.text) }
-            notify("heard", ["turn": number, "text": soFar])
-        }
-        return guesses.reduce(settled) { Self.join($0, $1.text) }
-    }
-
-    private static func join(_ first: String, _ second: String) -> String {
-        guard let end = first.last, let start = second.first else { return first + second }
-        let fits = end.isWhitespace || start.isWhitespace || start.isPunctuation
-        return fits ? first + second : first + " " + second
+        await turn.cancel()
     }
 
     // MARK: - Speaking

@@ -4,6 +4,26 @@
 # under "App Store / TestFlight (Codemagic)".
 
 workflows:
+  # Pushing a tag such as voice-check-1 speaks test cases on a Mac, runs them through
+  # the app's own listening code, and reports what DonorMan understood. It sends nothing.
+  voice-check:
+    name: DonorMan listens to test cases
+    max_build_duration: 20
+    instance_type: mac_mini_m2
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: "voice-check-*"
+          include: true
+    environment:
+      node: 22
+      xcode: latest
+    scripts:
+      - name: Speak, listen and compare
+        script: |
+          sh scripts/voice-check/run.sh
+
   ios-testflight:
     name: DonorMan → TestFlight
     max_build_duration: 120
