@@ -45,21 +45,13 @@ func listen(to one: Case, model: SpeechModel) async throws -> String {
     return text
 }
 
-/// A new device has no speech model yet, and doesn't always get it the first time.
-func load() async throws -> SpeechModel? {
+/// What Apple says about the model here.
+func report() async {
     let transcriber = DictationTranscriber(locale: Locale(identifier: "en_US"), preset: .progressiveLongDictation)
-    for attempt in 1...6 {
-        let status = await AssetInventory.status(forModules: [transcriber])
-        let installed = await DictationTranscriber.installedLocales.map(\.identifier)
-        print("Try \(attempt): the model is \(status), installed: \(installed)")
-        do {
-            return try await SpeechModel.load { _ in }
-        } catch {
-            print("  \(error)")
-        }
-        try await Task.sleep(for: .seconds(15))
-    }
-    return nil
+    let best = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber])
+    print("The model: \(await AssetInventory.status(forModules: [transcriber]))")
+    print("  installed: \(await DictationTranscriber.installedLocales.map(\.identifier))")
+    print("  formats: \(await transcriber.availableCompatibleAudioFormats), best: \(best?.description ?? "none")")
 }
 
 setvbuf(stdout, nil, _IOLBF, 0)
@@ -67,14 +59,31 @@ let arguments = CommandLine.arguments
 let cases = try JSONDecoder().decode([Case].self, from: Data(contentsOf: URL(filePath: arguments[1])))
 
 print("English: \(await SpeechModel.english()?.identifier ?? "none")")
-print("The other transcriber: \(SpeechTranscriber.isAvailable ? "available" : "not on this device")")
-guard let model = try await load() else { exit(3) }
-
+await report()
+let model: SpeechModel
+do {
+    model = try await SpeechModel.load { _ in }
+} catch {
+    print("No model: \(error)")
+    exit(3)
+}
+await report()
 print("Sound: \(model.format)")
 let warming = Date()
 await model.warmUp()
 print(String(format: "Warmed up in %.2f s", Date().timeIntervalSince(warming)))
 
 var heard: [String] = []
-for one in cases { heard.append(try await listen(to: one, model: model)) }
+for one in cases {
+    do {
+        heard.append(try await listen(to: one, model: model))
+    } catch {
+        print("Could not listen: \(error as NSError)")
+        exit(4)
+    }
+    if heard.count == 1, heard[0].isEmpty {
+        print("Heard nothing at all")
+        exit(4)
+    }
+}
 try JSONEncoder().encode(heard).write(to: URL(filePath: arguments[2]))

@@ -79,6 +79,8 @@ export const OFF: Session = {
 
 const WAITING = "I’ll wait. Tap the microphone when you’re ready."
 
+/** A download that stands still for this long is stuck, probably without internet. */
+const STUCK_LIMIT = 45000
 /** Never wait for the phone longer than this. */
 const START_LIMIT = 8000
 const FINISH_LIMIT = 4000
@@ -133,7 +135,7 @@ export class Assistant {
     this.unanswered = 0
     this.missed = 0
     try {
-      await this.phone.prepare((progress) => {
+      await this.getReady((progress) => {
         if (course === this.course) this.set({ progress })
       })
       if (course !== this.course) return
@@ -142,6 +144,23 @@ export class Assistant {
       await this.perform(talk ? resume(talk, board) : openTalk(board))
     } catch (error) {
       if (course === this.course) this.fail(error)
+    }
+  }
+
+  /** Someone may take their time to allow the microphone, but a download has to move. */
+  private async getReady(onProgress: (done: number) => void) {
+    let stuck: ReturnType<typeof setTimeout> | undefined
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const work = this.phone.prepare((done) => {
+          onProgress(done)
+          clearTimeout(stuck)
+          stuck = setTimeout(() => reject(new PhoneError("download")), STUCK_LIMIT)
+        })
+        work.then(resolve, reject)
+      })
+    } finally {
+      clearTimeout(stuck)
     }
   }
 

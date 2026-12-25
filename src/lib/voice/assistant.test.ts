@@ -296,6 +296,38 @@ describe("when the phone cannot", () => {
     assert.equal(log[log.length - 1], "Tell me about the donor and the recipient, in any order.")
   })
 
+  it("says so when the download gets stuck, and can try again", async () => {
+    let onProgress: (done: number) => void = () => {}
+    let ready = () => {}
+    const { assistant, log } = await begin({
+      prepare: (progress) => {
+        onProgress = progress
+        return new Promise((resolve) => (ready = resolve))
+      },
+    })
+    // Nobody has to hurry to allow the microphone.
+    await wait(120_000)
+    assert.equal(assistant.getSession().phase, "starting")
+    onProgress(0)
+    await wait(40_000)
+    onProgress(0.5)
+    await wait(40_000)
+    assert.equal(assistant.getSession().progress, 0.5)
+    await wait(6000)
+    assert.equal(assistant.getSession().trouble, "download")
+    assert.equal(assistant.getSession().phase, "resting")
+    // The first attempt still comes in, but nobody is waiting for it.
+    ready()
+    await settle()
+    assert.deepEqual(log, ["(rests)"])
+    void assistant.tap(createBoard())
+    await settle()
+    ready()
+    await settle()
+    assert.equal(assistant.getSession().trouble, null)
+    assert.equal(log[1], "Tell me about the donor and the recipient, in any order.")
+  })
+
   it("gives up on a microphone that never starts", async () => {
     const { assistant } = await begin({ listen: () => new Promise(() => {}) })
     await wait(8500)

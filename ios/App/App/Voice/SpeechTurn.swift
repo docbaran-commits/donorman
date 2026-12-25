@@ -37,7 +37,10 @@ struct SpeechModel {
         let status = await AssetInventory.status(forModules: [transcriber])
         if status == .unsupported { throw VoiceTrouble.unsupported }
         do {
+            // Nil when the model is on this phone already.
             if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
+                // Right away, so that the screens notice when nothing comes after it.
+                onProgress(0)
                 let watching = request.progress.observe(\.fractionCompleted) { progress, _ in
                     onProgress(progress.fractionCompleted)
                 }
@@ -50,9 +53,10 @@ struct SpeechModel {
         } catch {
             // It is on this phone already, only not the newest one.
         }
-        guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else {
-            throw VoiceTrouble.unsupported
-        }
+        // Apple doesn't always know the format of a model that was just installed.
+        let usual = AVAudioFormat(commonFormat: .pcmFormatInt16, sampleRate: 16_000, channels: 1, interleaved: true)
+        let best = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber])
+        guard let format = best ?? usual else { throw VoiceTrouble.unsupported }
         return SpeechModel(locale: locale, format: format)
     }
 
