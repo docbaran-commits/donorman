@@ -68,6 +68,15 @@ export function SpeakerIcon({ className, muted }: IconProps & { muted?: boolean 
   )
 }
 
+/** DonorMan is talking. */
+export function WaveIcon({ className }: IconProps) {
+  return (
+    <svg {...line} strokeWidth={2.4} className={className}>
+      <path d="M3 10.5v3M7.5 7v10M12 3.5v17M16.5 7v10M21 10.5v3" />
+    </svg>
+  )
+}
+
 export function KeypadIcon({ className }: IconProps) {
   return (
     <svg {...line} className={className}>

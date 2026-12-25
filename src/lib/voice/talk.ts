@@ -273,7 +273,7 @@ const unknownKey = (who: Who, field: Field) => `${who.role ?? "?"}${who.slot}:${
 type About = Doubt extends infer D ? (D extends Doubt ? Omit<D, "who"> : never) : never
 
 /** What a doubt is about. */
-function fieldsOf(doubt: About): Field[] {
+export function fieldsOf(doubt: About): Field[] {
   if (doubt.about === "number") return doubt.fields
   if (doubt.about === "range") return [doubt.field]
   return [doubt.about === "unit" ? "weight" : "height"]

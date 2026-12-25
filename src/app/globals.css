@@ -275,6 +275,284 @@ button {
   color: var(--muted);
 }
 
+/* ── Talking: the question, what was heard, the microphone ─────────────── */
+.area-voice {
+  grid-row: 2 / -1;
+  grid-column: 1 / -1;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding-top: 0.375rem;
+}
+
+.voice-ask {
+  display: grid;
+  gap: 0.5rem;
+  padding-inline: 0.25rem;
+}
+
+.voice-question {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.voice-help {
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.voice-people {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.75rem;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
+.voice-example {
+  display: grid;
+  gap: 0.375rem;
+  margin-block: auto;
+  border-radius: 1.25rem;
+  background: var(--card);
+  padding: 1rem 1.125rem;
+  font-size: 1.125rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.voice-person {
+  display: grid;
+  gap: 0.25rem;
+}
+
+/* Not called a donor or a recipient yet. */
+.voice-person[data-role="someone"] {
+  --role: var(--ink);
+  --role-soft: var(--key);
+}
+
+.voice-role {
+  margin-left: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.voice-values {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+.voice-hint {
+  text-align: center;
+  color: var(--muted);
+}
+
+.voice-people:not([data-size="tiny"]) .voice-columns,
+.voice-people[data-size="small"] .voice-echo,
+.voice-people[data-size="tiny"] .voice-echo,
+.voice-people[data-size="tiny"] .voice-hint,
+.voice-people[data-size="tiny"] .cell .cell-name {
+  display: none;
+}
+
+/* Six to eight people: one heading for all of them, so the whole case can be
+   checked at a glance. */
+.voice-people[data-size="tiny"] {
+  gap: 0.3125rem;
+}
+
+.voice-columns {
+  margin-bottom: -0.25rem;
+  text-align: center;
+}
+
+.voice-people[data-size="tiny"] .voice-person {
+  gap: 0.0625rem;
+}
+
+.voice-people[data-size="tiny"] .person-name {
+  line-height: 1.125rem;
+}
+
+.voice-people[data-size="tiny"] .cell {
+  min-height: 2rem;
+  justify-content: center;
+  border-radius: 0.625rem;
+  padding-block: 0;
+}
+
+/* One donor and one recipient can be read across the room. */
+
+.voice-people[data-size="medium"] .cell {
+  padding-block: 0.5rem;
+}
+
+.voice-people[data-size="medium"] .cell-value {
+  font-size: 1.3125rem;
+  line-height: 1.75rem;
+}
+
+@media (min-height: 740px) {
+  .voice-people[data-size="large"] .voice-values {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .voice-people[data-size="large"] .cell-name,
+  .voice-people[data-size="large"] .cell-echo {
+    font-size: 0.875rem;
+    line-height: 1.0625rem;
+  }
+
+  .voice-people[data-size="large"] .cell-value {
+    font-size: 1.875rem;
+    line-height: 2.125rem;
+  }
+
+  .voice-people[data-size="large"] .cell-unit {
+    font-size: 1.25rem;
+  }
+}
+
+/* Lights up while it is being said. */
+.voice-values .cell[data-new] {
+  border: 2px solid var(--role);
+  background: var(--role);
+  color: var(--paper);
+}
+
+.voice-values .cell[data-new] > span {
+  color: inherit;
+}
+
+.voice-values .cell[data-doubt]:not([data-new]) .cell-value {
+  color: var(--caution);
+}
+
+.voice-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.voice-choices[data-count="1"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.voice-bar {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.voice-words {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--muted);
+}
+
+.voice-words[data-spoken] {
+  color: var(--ink);
+}
+
+.voice-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  padding-bottom: 0.5rem;
+}
+
+.voice-side {
+  display: flex;
+  min-height: 3.5rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.125rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.mic-button {
+  --loudness: 0;
+  display: flex;
+  width: 5rem;
+  height: 5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.mic-button > svg {
+  width: 46%;
+  height: 46%;
+}
+
+.mic-button[data-phase="speaking"],
+.mic-button[data-phase="starting"],
+.mic-button[data-phase="thinking"] {
+  background: var(--key-tint);
+  color: var(--ink);
+}
+
+/* The ring grows with the voice, so it is clear that DonorMan can hear. */
+.mic-button[data-phase="listening"] {
+  box-shadow: 0 0 0 calc(0.25rem + var(--loudness) * 0.75rem)
+    color-mix(in srgb, var(--action) 30%, transparent);
+  transition: box-shadow 90ms linear;
+}
+
+.voice-strip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.25rem 0 0 0.25rem;
+}
+
+.voice-strip .mic-button {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.voice-strip .voice-words {
+  -webkit-line-clamp: 2;
+  font-size: 1rem;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.voice-choice {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  gap: 0.625rem;
+  border-radius: 0.875rem;
+  background: var(--key);
+  padding: 0.5rem 0.875rem;
+  text-align: left;
+}
+
+.voice-choice[aria-checked="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
 /* ── Answer ────────────────────────────────────────────────────────────── */
 .area-answer {
   border-radius: 1.25rem;
@@ -972,6 +1250,31 @@ button {
 
   .area-start[data-voice] .type-choice {
     grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .area-voice {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: "ask people" "choices people" "bar people";
+    column-gap: 1rem;
+  }
+
+  .voice-ask {
+    grid-area: ask;
+  }
+
+  .voice-people {
+    grid-area: people;
+  }
+
+  .voice-choices {
+    grid-area: choices;
+  }
+
+  .voice-bar {
+    grid-area: bar;
+    align-self: end;
   }
 }
 

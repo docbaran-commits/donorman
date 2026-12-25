@@ -85,10 +85,8 @@ const FINISH_LIMIT = 4000
 const speakLimit = (text: string) => 5000 + text.length * 150
 
 export class Assistant {
-  onBoard: (board: Board) => void = () => {}
-  /** How loud they are talking, from 0 to 1, for the ring around the microphone. */
-  onLoudness: (loudness: number) => void = () => {}
-
+  private onBoard: (board: Board) => void = noop
+  private showLoudness: (loudness: number) => void = noop
   private phone: Phone
   private session: Session = OFF
   private listeners = new Set<() => void>()
@@ -112,6 +110,19 @@ export class Assistant {
   }
 
   getSession = () => this.session
+
+  /** Who keeps the board, and hears about every change the conversation makes to it. */
+  follow(onBoard: (board: Board) => void) {
+    this.onBoard = onBoard
+  }
+
+  /** How loud they are talking, from 0 to 1, for the ring around the microphone. */
+  onLoudness(show: (loudness: number) => void) {
+    this.showLoudness = show
+    return () => {
+      if (this.showLoudness === show) this.showLoudness = noop
+    }
+  }
 
   /** Begin, or carry on where it was left. */
   async start(board: Board) {
@@ -159,6 +170,19 @@ export class Assistant {
   adopt(board: Board) {
     const { talk } = this.session
     if (talk && talk.people.board !== board) this.set({ talk: resume(talk, board).talk })
+  }
+
+  /** Someone is about to type: keep what has been said so far, and stop. */
+  async pause() {
+    const { talk, words, phase } = this.session
+    if (talk && phase === "listening" && words !== "") this.take(answer(talk, words))
+    await this.rest()
+  }
+
+  /** Back to a conversation that was left, without saying anything yet. */
+  recall(talk: Talk) {
+    this.changeCourse()
+    this.set({ ...OFF, phase: "resting", talk })
   }
 
   /** Stop talking and listening, but remember everything. */
@@ -221,7 +245,7 @@ export class Assistant {
             if (course !== this.course) return
             const { talking, loudness } = ear.hear(decibels)
             if (talking) turn.loudAt = Date.now()
-            this.onLoudness(loudness)
+            this.showLoudness(loudness)
           },
         })
       )
@@ -283,7 +307,7 @@ export class Assistant {
   private changeCourse() {
     clearInterval(this.clock)
     this.turn = null
-    this.onLoudness(0)
+    this.showLoudness(0)
     this.course += 1
     return this.course
   }
@@ -306,7 +330,7 @@ function likelyWords({ people }: Talk): string[] {
 
 /** Whatever happens, carry on. */
 const settled = (work: Promise<unknown>) => work.then(noop, noop)
-const noop = () => {}
+function noop() {}
 
 /** The result, or something else to go on with if it takes too long. */
 function within<T, E>(limit: number, work: Promise<T>, otherwise: E): Promise<T | E> {

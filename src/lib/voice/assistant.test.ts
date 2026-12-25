@@ -69,7 +69,9 @@ async function begin(change?: Partial<Phone>, board = createBoard()) {
   const pretend = pretendPhone(change)
   const assistant = new Assistant(pretend.phone)
   let latest: Board = board
-  assistant.onBoard = (next) => (latest = next)
+  assistant.follow((next) => {
+    latest = next
+  })
   void assistant.start(board)
   await settle()
   return { ...pretend, assistant, board: () => latest }
@@ -214,6 +216,30 @@ describe("the microphone button", () => {
     await settle()
     assert.equal(log[log.length - 1], "Now tell me about the recipient.")
     assert.equal(assistant.getSession().phase, "listening")
+  })
+
+  it("keeps what was just said when someone starts to type", async () => {
+    const { hears, assistant, board } = await begin()
+    await hears("the donor is 40 female")
+    void assistant.pause()
+    assert.equal(board().donor.slots[0].ageYears, 40)
+    await settle()
+    assert.equal(assistant.getSession().phase, "resting")
+    assert.equal(assistant.getSession().talk?.question, "What are the donor’s height and weight?")
+  })
+
+  it("comes back to a conversation that was cleared by mistake", async () => {
+    const { log, hears, assistant, board } = await begin()
+    await hears(PAIR)
+    await wait(2000)
+    const { talk } = assistant.getSession()
+    assert.ok(talk)
+    await assistant.stop()
+    assistant.recall(talk)
+    assert.deepEqual([assistant.getSession().phase, assistant.getSession().talk?.stage], ["resting", "check"])
+    void assistant.tap(board())
+    await settle()
+    assert.equal(log[log.length - 1], "Is everything right?")
   })
 
   it("answers a button on the screen", async () => {

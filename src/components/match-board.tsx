@@ -1,20 +1,23 @@
 "use client"
 
-import { useContext, useEffect, useReducer, useRef, useState, type Dispatch } from "react"
+import { useCallback, useContext, useEffect, useReducer, useRef, useState, type Dispatch } from "react"
 import { flushSync } from "react-dom"
 
 import { Answer } from "@/components/answer"
 import { Details } from "@/components/details"
 import { EntryPad } from "@/components/entry-pad"
 import { Breadcrumbs, ExplainProvider, GuideContent } from "@/components/guide"
-import { HelpIcon, ShareIcon } from "@/components/icons"
+import { HelpIcon, MicIcon, ShareIcon } from "@/components/icons"
 import { PersonRow } from "@/components/person-row"
 import { TrialCountdownContext } from "@/components/purchase-gate"
 import { StartPanel } from "@/components/start-panel"
+import { VoicePanel, VoiceStrip } from "@/components/voice-panel"
+import { VoiceSheet } from "@/components/voice-sheet"
 import {
   boardReducer,
   createBoard,
   matchOf,
+  nextMissing,
   personOf,
   rolesInOrder,
   stillNeeded,
@@ -22,20 +25,43 @@ import {
   SLOT_LETTERS,
   type Action,
   type Board,
+  type Field,
+  type Role,
 } from "@/lib/board"
 import { shareResult } from "@/lib/share"
+import { assistant } from "@/lib/voice/iphone"
+import type { Talk } from "@/lib/voice/talk"
+import { everyone } from "@/lib/voice/understand"
+import { useAssistant } from "@/lib/voice/use-assistant"
+
+/** What "undo" goes back to after starting over. */
+type Before = { board: Board; talk: Talk | null }
 
 export function MatchBoard() {
   const [board, dispatch] = useReducer(boardReducer, undefined, () => createBoard())
-  const [beforeClear, setBeforeClear] = useState<Board | null>(null)
+  const [beforeClear, setBeforeClear] = useState<Before | null>(null)
   const [page, setPage] = useState<"calculator" | "guide">("calculator")
+  const [choosingVoice, setChoosingVoice] = useState(false)
   const [sharing, setSharing] = useState(false)
   const shellRef = useRef<HTMLDivElement>(null)
   const countdown = useContext(TrialCountdownContext)
 
+  const onBoard = useCallback((next: Board) => {
+    setBeforeClear(null)
+    dispatch({ type: "restore", board: next })
+  }, [])
+  const { session, support, voices, voice, setVoice } = useAssistant(board, onBoard)
+  const { talk, phase } = session
+
   const match = matchOf(board)
-  const starting = !board.active && !match
   const recipientAge = personOf(board, "recipient").ageYears
+  // Four screens: talking, the start, typing a value, and the results. Someone new
+  // who is described under the results lights up right away.
+  const describing = (session.heard?.values.length ?? 0) > 0
+  const talking = phase !== "off" && !board.active && (talk?.stage !== "result" || describing)
+  const starting = !board.active && !match && !talking
+  const hasStrip = phase !== "off" && !board.active && !talking && !starting
+  const anythingHeard = talk !== null && everyone(talk.people).length > 0
 
   const send: Dispatch<Action> = (action) => {
     // Looking around keeps the undo. Entering something new gives it up.
@@ -43,12 +69,57 @@ export function MatchBoard() {
     dispatch(action)
   }
 
-  function clear(action: Action) {
-    setBeforeClear(board)
-    dispatch(action)
+  function clear(role: Role) {
+    setBeforeClear({ board, talk: null })
+    dispatch({ type: "clear", role })
   }
 
-  const undo = beforeClear && (() => send({ type: "restore", board: beforeClear }))
+  function startOver() {
+    // In a conversation it is the same as saying it, so DonorMan carries on with a new case.
+    if (phase === "speaking" || phase === "listening") return void assistant.say("start over")
+    setBeforeClear({ board, talk })
+    void assistant.stop()
+    dispatch({ type: "start-over" })
+  }
+
+  const undo =
+    beforeClear &&
+    (() => {
+      send({ type: "restore", board: beforeClear.board })
+      if (beforeClear.talk) assistant.recall(beforeClear.talk)
+    })
+
+  /** Start talking, or carry on, with whatever has been entered. */
+  function say() {
+    const settled = boardReducer(board, { type: "activate", cell: null })
+    setBeforeClear(null)
+    dispatch({ type: "restore", board: settled })
+    void assistant.start(settled)
+  }
+
+  /** From talking to typing, starting with this value or else the next one missing. */
+  function typeInstead(cell?: { role: Role; slot: number; field: Field }) {
+    void assistant.pause()
+    const latest = assistant.getSession().talk?.people.board ?? board
+    if (cell) {
+      const { role, slot, field } = cell
+      dispatch(role === "donor" ? { type: "select", donor: slot } : { type: "select", recipient: slot })
+      dispatch({ type: "activate", cell: { role, field } })
+    } else {
+      const [first] = rolesInOrder(latest)
+      dispatch({ type: "activate", cell: nextMissing(latest, null) ?? { role: first, field: "sex" } })
+    }
+  }
+
+  function openGuide() {
+    void assistant.rest()
+    setPage("guide")
+  }
+
+  function openVoices() {
+    void assistant.pause()
+    setChoosingVoice(true)
+  }
 
   // iPad keyboards: digits, Delete and Return work without tapping the pad.
   useEffect(() => {
@@ -73,6 +144,7 @@ export function MatchBoard() {
 
   async function handleShare() {
     if (!shellRef.current || sharing) return
+    void assistant.rest()
     // The picture shows the details, so close the number pad first.
     flushSync(() => {
       setSharing(true)
@@ -104,7 +176,7 @@ export function MatchBoard() {
   }
 
   return (
-    <ExplainProvider onOpenGuide={() => setPage("guide")}>
+    <ExplainProvider onOpenGuide={openGuide}>
       <div ref={shellRef} className="phone-shell">
         <header className="phone-header area-header">
           <div>
@@ -116,24 +188,25 @@ export function MatchBoard() {
             )}
           </div>
           <div className="flex items-center" data-share-hide>
-            {!starting && !match && (
-              <button
-                type="button"
-                onClick={() => clear({ type: "start-over" })}
-                className="quiet-button"
-              >
+            {(talking ? anythingHeard : !starting && !match) && (
+              <button type="button" onClick={startOver} className="quiet-button">
                 Start over
+              </button>
+            )}
+            {support === "yes" && !talking && !starting && !hasStrip && (
+              <button type="button" aria-label="Talk to DonorMan" onClick={say} className="icon-button">
+                <MicIcon className="size-[1.65rem]" />
               </button>
             )}
             <button
               type="button"
               aria-label="Guide: what everything means"
-              onClick={() => setPage("guide")}
+              onClick={openGuide}
               className="icon-button"
             >
               <HelpIcon className="size-[1.65rem]" />
             </button>
-            {match && (
+            {match && !talking && (
               <button
                 type="button"
                 aria-label="Share result"
@@ -147,11 +220,20 @@ export function MatchBoard() {
           </div>
         </header>
 
-        {starting ? (
+        {talking ? (
+          <VoicePanel
+            board={board}
+            session={session}
+            voice={voice}
+            onEdit={(role, slot, field) => typeInstead({ role, slot, field })}
+            onType={() => typeInstead()}
+            onVoice={openVoices}
+          />
+        ) : starting ? (
           <StartPanel
-            canTalk={false}
-            note={null}
-            onSay={() => {}}
+            canTalk={support === "yes"}
+            note={support === "update" ? "To talk to DonorMan, update to iOS 26 or later." : null}
+            onSay={say}
             onType={(first) => send({ type: "begin", first })}
             onUndo={undo}
           />
@@ -163,7 +245,13 @@ export function MatchBoard() {
               pediatric={recipientAge !== null && recipientAge < 18}
             />
 
-            <main className="area-people">
+            <main
+              className="area-people"
+              onFocus={({ target }) => {
+                // Typing a name: the keyboard and the microphone don't go together.
+                if (target instanceof HTMLInputElement) void assistant.rest()
+              }}
+            >
               {rolesInOrder(board).map((role) => (
                 <PersonRow key={role} board={board} role={role} send={send} />
               ))}
@@ -174,7 +262,7 @@ export function MatchBoard() {
                 board={board}
                 cell={board.active}
                 dispatch={send}
-                onClear={() => board.active && clear({ type: "clear", role: board.active.role })}
+                onClear={() => board.active && clear(board.active.role)}
                 onUndo={undo}
               />
             ) : (
@@ -192,20 +280,29 @@ export function MatchBoard() {
                         + {role === "donor" ? "Donor" : "Recipient"}
                       </button>
                     ))}
-                    <button
-                      type="button"
-                      onClick={() => clear({ type: "start-over" })}
-                      className="action-button action-quiet"
-                    >
+                    <button type="button" onClick={startOver} className="action-button action-quiet">
                       Start over
                     </button>
                   </div>
+                  {hasStrip && (
+                    <VoiceStrip board={board} session={session} voice={voice} onVoice={openVoices} />
+                  )}
                 </Details>
               )
             )}
           </>
         )}
       </div>
+      <VoiceSheet
+        open={choosingVoice}
+        voices={voices}
+        voice={voice}
+        onChoose={setVoice}
+        onClose={() => {
+          setChoosingVoice(false)
+          if (phase === "resting") void assistant.start(board)
+        }}
+      />
     </ExplainProvider>
   )
 }
