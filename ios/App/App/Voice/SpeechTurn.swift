@@ -44,8 +44,11 @@ struct SpeechModel {
                 defer { watching.invalidate() }
                 try await request.downloadAndInstall()
             }
+        } catch where status != .installed {
+            NSLog("DonorMan could not get the speech model: %@", String(describing: error))
+            throw VoiceTrouble.download
         } catch {
-            if status != .installed { throw VoiceTrouble.download }
+            // It is on this phone already, only not the newest one.
         }
         guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else {
             throw VoiceTrouble.unsupported

@@ -2,6 +2,7 @@
 // write down what it hears. See run.sh.
 import AVFoundation
 import Foundation
+import Speech
 
 struct Line: Decodable {
     let text: String
@@ -63,7 +64,30 @@ setvbuf(stdout, nil, _IOLBF, 0)
 let arguments = CommandLine.arguments
 let lines = try JSONDecoder().decode([Line].self, from: Data(contentsOf: URL(filePath: arguments[1])))
 
+/// What this Mac has, and why it can't get the rest.
+func report(_ name: String, _ module: any SpeechModule) async {
+    print("\(name): \(await AssetInventory.status(forModules: [module]))")
+    do {
+        guard let request = try await AssetInventory.assetInstallationRequest(supporting: [module]) else {
+            print("  nothing to install")
+            return
+        }
+        try await request.downloadAndInstall()
+        print("  now: \(await AssetInventory.status(forModules: [module]))")
+    } catch {
+        let details = error as NSError
+        print("  failed: \(details.domain) \(details.code) \(details.userInfo) \(error)")
+    }
+}
+
 print("English: \(await SpeechModel.english()?.identifier ?? "none")")
+print("Dictation on this Mac: \(await DictationTranscriber.installedLocales.map(\.identifier))")
+print("Transcription on this Mac: \(await SpeechTranscriber.installedLocales.map(\.identifier)), available: \(SpeechTranscriber.isAvailable)")
+print("Reserved: \(await AssetInventory.reservedLocales.map(\.identifier)) of \(AssetInventory.maximumReservedLocales)")
+for id in ["en_US", "en_GB"] {
+    await report("Dictation \(id)", DictationTranscriber(locale: Locale(identifier: id), preset: .progressiveLongDictation))
+    await report("Transcription \(id)", SpeechTranscriber(locale: Locale(identifier: id), preset: .progressiveTranscription))
+}
 let model = try await SpeechModel.load { done in print("downloading \(Int(done * 100))%") }
 print("Sound: \(model.format)")
 let warming = Date()

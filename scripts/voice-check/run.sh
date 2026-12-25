@@ -7,9 +7,9 @@ voice=../../ios/App/App/Voice
 
 sw_vers
 say -v '?' | grep ' en_' || true
-node --experimental-strip-types check.mjs prepare cases.json
+node --no-warnings --experimental-strip-types check.mjs prepare cases.json
 swiftc -swift-version 5 -target arm64-apple-macosx26.0 \
   -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __info_plist -Xlinker Info.plist \
   "$voice/SpeechTurn.swift" "$voice/Ear.swift" main.swift -o voice-check
 perl -e 'alarm 900; exec @ARGV' ./voice-check cases.json heard.json
-node --experimental-strip-types check.mjs compare heard.json
+node --no-warnings --experimental-strip-types check.mjs compare heard.json
