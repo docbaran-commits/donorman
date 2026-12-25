@@ -24,6 +24,10 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Lets you tell DonorMan about the donor and the recipient instead of typing. Your speech is turned into text on this device and never leaves it.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Lets you tell DonorMan about the donor and the recipient instead of typing. Your speech is turned into text on this device and never leaves it.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -20,6 +20,10 @@
 		A11A00032FE993A70072D4E2 /* StorePurchasesPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11A00022FE993A50072D4E2 /* StorePurchasesPlugin.swift */; };
 		A11A00052FE993A70072D4E3 /* EntitlementStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11A00042FE993A50072D4E3 /* EntitlementStore.swift */; };
 		A11A00092FE993A70072D4E5 /* StoreKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A11A00082FE993A50072D4E5 /* StoreKit.framework */; };
+		A11A000D2FE993A70072D4E8 /* DonorVoicePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11A000C2FE993A50072D4E8 /* DonorVoicePlugin.swift */; };
+		A11A000F2FE993A70072D4E9 /* VoiceConversation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11A000E2FE993A50072D4E9 /* VoiceConversation.swift */; };
+		A11A00112FE993A70072D4EA /* Ear.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11A00102FE993A50072D4EA /* Ear.swift */; };
+		A11A00132FE993A70072D4EB /* Mouth.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11A00122FE993A50072D4EB /* Mouth.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -40,6 +44,10 @@
 		A11A00062FE993A50072D4E4 /* Products.storekit */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Products.storekit; sourceTree = "<group>"; };
 		A11A00082FE993A50072D4E5 /* StoreKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = StoreKit.framework; path = System/Library/Frameworks/StoreKit.framework; sourceTree = SDKROOT; };
 		A11A000A2FE993A50072D4E6 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
+		A11A000C2FE993A50072D4E8 /* DonorVoicePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DonorVoicePlugin.swift; sourceTree = "<group>"; };
+		A11A000E2FE993A50072D4E9 /* VoiceConversation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceConversation.swift; sourceTree = "<group>"; };
+		A11A00102FE993A50072D4EA /* Ear.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Ear.swift; sourceTree = "<group>"; };
+		A11A00122FE993A50072D4EB /* Mouth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Mouth.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -78,6 +86,7 @@
 				9582B6822FE993A50072D4E8 /* SceneDelegate.swift */,
 				A11A00002FE993A50072D4E1 /* DonorManBridgeViewController.swift */,
 				A11A000B2FE993A50072D4E7 /* StorePurchases */,
+				A11A00142FE993A50072D4EC /* Voice */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -99,6 +108,17 @@
 				A11A00042FE993A50072D4E3 /* EntitlementStore.swift */,
 			);
 			path = StorePurchases;
+			sourceTree = "<group>";
+		};
+		A11A00142FE993A50072D4EC /* Voice */ = {
+			isa = PBXGroup;
+			children = (
+				A11A000C2FE993A50072D4E8 /* DonorVoicePlugin.swift */,
+				A11A000E2FE993A50072D4E9 /* VoiceConversation.swift */,
+				A11A00102FE993A50072D4EA /* Ear.swift */,
+				A11A00122FE993A50072D4EB /* Mouth.swift */,
+			);
+			path = Voice;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -187,6 +207,10 @@
 				A11A00012FE993A70072D4E1 /* DonorManBridgeViewController.swift in Sources */,
 				A11A00032FE993A70072D4E2 /* StorePurchasesPlugin.swift in Sources */,
 				A11A00052FE993A70072D4E3 /* EntitlementStore.swift in Sources */,
+				A11A000D2FE993A70072D4E8 /* DonorVoicePlugin.swift in Sources */,
+				A11A000F2FE993A70072D4E9 /* VoiceConversation.swift in Sources */,
+				A11A00112FE993A70072D4EA /* Ear.swift in Sources */,
+				A11A00132FE993A70072D4EB /* Mouth.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
