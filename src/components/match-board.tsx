@@ -1,62 +1,530 @@
 "use client"
 
-import { useRef, useState } from "react"
-import { toBlob } from "html-to-image"
+import {
+  useContext,
+  useEffect,
+  useReducer,
+  useRef,
+  useState,
+  type Dispatch,
+  type PointerEvent,
+} from "react"
+import { flushSync } from "react-dom"
 
-import { type PersonDraft } from "@/components/person-panel"
-import { TILE_LETTERS, TileDeck } from "@/components/tile-deck"
+import { EntryPad } from "@/components/entry-pad"
+import { Breadcrumbs, ExplainProvider, GuideContent, Term } from "@/components/guide"
+import { TrialCountdownContext } from "@/components/purchase-gate"
+import {
+  FIELDS,
+  LABEL_MAX_LENGTH,
+  SLOT_LETTERS,
+  boardReducer,
+  createBoard,
+  echoValue,
+  formatDraft,
+  formatHeight,
+  formatWeight,
+  hasValue,
+  matchOf,
+  matchPeople,
+  missingFields,
+  personOf,
+  stillNeeded,
+  type Action,
+  type Board,
+  type Field,
+  type Person,
+  type Role,
+} from "@/lib/board"
+import { cn } from "@/lib/cn"
+import type { TermId } from "@/lib/glossary"
 import {
   PHM_OVERSIZE_RATIO,
   PHM_UNDERSIZE_RATIO,
   formatBmi,
   formatBsa,
   formatGrams,
-  formatPercent,
-  formatRatio,
-  isValidAdultMetrics,
-  matchDonorRecipient,
-  phmRatioBand,
-  phmSizeCaution,
+  type MatchResult,
+  type PhmBreakdown,
 } from "@/lib/phm"
-import { cn } from "@/lib/cn"
+import { shareResult } from "@/lib/share"
+import { describeDifference, ratioText, scalePercent, verdictFor } from "@/lib/verdict"
 
-/** 5 ft 7 in — matches totalInchesToM(5 * 12 + 7). */
-const DEFAULT_HEIGHT_M = 1.7018
+const ROLE_NAMES: Record<Role, string> = { recipient: "Recipient", donor: "Donor" }
 
-const defaultRecipient: PersonDraft = {
-  sex: "male",
-  ageYears: 55,
-  heightM: DEFAULT_HEIGHT_M,
-  weightKg: 70,
-  heightUnit: "ftin",
-  weightUnit: "kg",
-  label: "",
-}
+export function MatchBoard() {
+  const [board, dispatch] = useReducer(boardReducer, undefined, () => createBoard())
+  const [beforeClear, setBeforeClear] = useState<Board | null>(null)
+  const [page, setPage] = useState<"calculator" | "guide">("calculator")
+  const [sharing, setSharing] = useState(false)
+  const shellRef = useRef<HTMLDivElement>(null)
+  const countdown = useContext(TrialCountdownContext)
 
-const defaultDonor: PersonDraft = {
-  sex: "female",
-  ageYears: 40,
-  heightM: DEFAULT_HEIGHT_M,
-  weightKg: 70,
-  heightUnit: "ftin",
-  weightUnit: "kg",
-  label: "",
-}
+  const match = matchOf(board)
+  const recipientAge = personOf(board, "recipient").ageYears
 
-type Tab = "calculator" | "formulas"
+  const send: Dispatch<Action> = (action) => {
+    if (action.type !== "activate") setBeforeClear(null)
+    dispatch(action)
+  }
 
-function ShareIcon({ className }: { className?: string }) {
+  function clear(action: Action) {
+    setBeforeClear(board)
+    dispatch(action)
+  }
+
+  // iPad keyboards: digits, Delete and Return work without tapping the pad.
+  useEffect(() => {
+    if (page !== "calculator") return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      if (event.target instanceof HTMLInputElement) return
+      if (document.querySelector("dialog[open]")) return
+      // The purchase screen covers the calculator; keys must not reach it.
+      if (shellRef.current?.closest("[aria-hidden='true']")) return
+      if (/^[0-9.]$/.test(event.key)) dispatch({ type: "digit", digit: event.key })
+      else if (event.key === "Backspace") dispatch({ type: "backspace" })
+      else if (event.key === "Enter" && !(event.target instanceof HTMLButtonElement)) {
+        dispatch({ type: "next" })
+      } else return
+      setBeforeClear(null)
+      event.preventDefault()
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [page])
+
+  async function handleShare() {
+    if (!shellRef.current || sharing) return
+    // The picture shows the details, so close the number pad first.
+    flushSync(() => {
+      setSharing(true)
+      dispatch({ type: "activate", cell: null })
+    })
+    try {
+      await shareResult(shellRef.current)
+    } finally {
+      setSharing(false)
+    }
+  }
+
+  if (page === "guide") {
+    return (
+      <div className="phone-shell guide-page">
+        <header className="phone-header area-header">
+          <Breadcrumbs
+            trail={[
+              { label: "Calculator", onSelect: () => setPage("calculator") },
+              { label: "Guide" },
+            ]}
+          />
+        </header>
+        <main className="min-h-0 overflow-y-auto overscroll-y-contain pb-6">
+          <GuideContent />
+        </main>
+      </div>
+    )
+  }
+
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2.4}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
+    <ExplainProvider onOpenGuide={() => setPage("guide")}>
+      <div ref={shellRef} className="phone-shell">
+        <header className="phone-header area-header">
+          <div>
+            <h1 className="font-heading text-[1.4rem] leading-tight">DonorMan</h1>
+            {countdown && (
+              <p className="text-[0.75rem] font-semibold text-muted" data-share-hide>
+                {countdown}
+              </p>
+            )}
+          </div>
+          <div className="flex items-center" data-share-hide>
+            <button
+              type="button"
+              aria-label="Guide: what everything means"
+              onClick={() => setPage("guide")}
+              className="icon-button"
+            >
+              <HelpIcon />
+            </button>
+            <button
+              type="button"
+              aria-label="Share result"
+              disabled={!match || sharing}
+              onClick={handleShare}
+              className="icon-button -mr-2"
+            >
+              <ShareIcon />
+            </button>
+          </div>
+        </header>
+
+        <Answer
+          match={match}
+          needed={stillNeeded(board)}
+          pediatric={recipientAge !== null && recipientAge < 18}
+        />
+
+        <main className="area-people">
+          <PersonRow board={board} role="recipient" send={send} />
+          <PersonRow board={board} role="donor" send={send} />
+        </main>
+
+        {board.active ? (
+          <EntryPad
+            board={board}
+            cell={board.active}
+            dispatch={send}
+            onUndo={beforeClear && (() => send({ type: "restore", board: beforeClear }))}
+          />
+        ) : (
+          match && (
+            <Details
+              match={match}
+              weightRatio={weightRatio(board)}
+              onNewDonor={() => clear({ type: "new-donor" })}
+              onStartOver={() => clear({ type: "start-over" })}
+            />
+          )
+        )}
+      </div>
+    </ExplainProvider>
+  )
+}
+
+/* ── The answer ────────────────────────────────────────────────────────── */
+
+function Answer({
+  match,
+  needed,
+  pediatric,
+}: {
+  match: MatchResult | null
+  needed: string | null
+  pediatric: boolean
+}) {
+  const verdict = match ? verdictFor(match.phmRatio) : null
+  return (
+    <section className="area-answer" data-tone={verdict?.tone} aria-live="polite" aria-atomic="true">
+      <div className="answer-top">
+        <p className="answer-number">{match ? ratioText(match.phmRatio) : "–"}</p>
+        {verdict ? (
+          <div className="min-w-0">
+            {verdict.tone !== "good" && (
+              <p className="flex items-center gap-1 text-[0.85rem] font-bold uppercase tracking-wide text-caution">
+                <CautionIcon />
+                Caution
+              </p>
+            )}
+            <p
+              className={cn(
+                "text-[1.45rem] font-bold leading-[1.15]",
+                verdict.tone === "good" ? "text-good" : "text-caution"
+              )}
+            >
+              {verdict.title}
+            </p>
+          </div>
+        ) : (
+          <p className="text-[1.1rem] leading-snug">{needed}</p>
+        )}
+      </div>
+      <div className="answer-line">
+        <p className="font-bold">
+          <Term id="phm-ratio">PHM ratio</Term>
+        </p>
+        {match && <p>{describeDifference(match.phmPercentDifference)}</p>}
+      </div>
+
+      <div className="scale" aria-hidden="true">
+        <div className="scale-track">
+          <span className="scale-caution" style={{ width: `${scalePercent(PHM_UNDERSIZE_RATIO)}%` }} />
+          <span className="scale-good" />
+          <span
+            className="scale-caution"
+            style={{ width: `${100 - scalePercent(PHM_OVERSIZE_RATIO)}%` }}
+          />
+          {match && (
+            <span className="scale-marker" style={{ left: `${scalePercent(match.phmRatio)}%` }} />
+          )}
+        </div>
+        <div className="scale-labels">
+          <span className="left-0">Undersized</span>
+          <span className="scale-tick" style={{ left: `${scalePercent(PHM_UNDERSIZE_RATIO)}%` }}>
+            {PHM_UNDERSIZE_RATIO.toFixed(2)}
+          </span>
+          <span className="scale-tick" style={{ left: `${scalePercent(PHM_OVERSIZE_RATIO)}%` }}>
+            {PHM_OVERSIZE_RATIO.toFixed(2)}
+          </span>
+          <span className="right-0">Oversized</span>
+        </div>
+      </div>
+
+      {pediatric && (
+        <p role="status" className="mt-2 text-center text-[0.9rem] font-bold text-caution">
+          Not validated for pediatric recipients
+        </p>
+      )}
+    </section>
+  )
+}
+
+/* ── Recipient and donor ───────────────────────────────────────────────── */
+
+function PersonRow({
+  board,
+  role,
+  send,
+}: {
+  board: Board
+  role: Role
+  send: Dispatch<Action>
+}) {
+  const side = board[role]
+  const person = personOf(board, role)
+  const other = personOf(board, role === "recipient" ? "donor" : "recipient")
+  const several = side.slots.length > 1
+  const canCompare = side.slots.length < SLOT_LETTERS.length && missingFields(person).length === 0
+  const swipe = useRef<{ x: number; y: number; moved: boolean } | null>(null)
+
+  function endSwipe(event: PointerEvent) {
+    const start = swipe.current
+    if (!start || !several) return
+    const dx = event.clientX - start.x
+    if (Math.abs(dx) < 42 || Math.abs(dx) < Math.abs(event.clientY - start.y)) return
+    start.moved = true
+    send({ type: "select-slot", role, index: side.index + (dx < 0 ? 1 : -1) })
+  }
+
+  return (
+    <section aria-label={ROLE_NAMES[role]} data-role={role} className="person">
+      <div className="person-head">
+        <h2 className="person-name">{ROLE_NAMES[role]}</h2>
+        {several &&
+          side.slots.map((slot, i) => {
+            const ratio =
+              role === "recipient" ? matchPeople(slot, other) : matchPeople(other, slot)
+            return (
+              <button
+                key={SLOT_LETTERS[i]}
+                type="button"
+                aria-pressed={i === side.index}
+                aria-label={`${ROLE_NAMES[role]} ${SLOT_LETTERS[i]}${
+                  ratio ? `, PHM ratio ${ratioText(ratio.phmRatio)}` : ""
+                }`}
+                onClick={() => send({ type: "select-slot", role, index: i })}
+                className="slot"
+              >
+                {SLOT_LETTERS[i]}
+                {ratio && <span className="font-semibold">{ratioText(ratio.phmRatio)}</span>}
+              </button>
+            )
+          })}
+        {canCompare && (
+          <button
+            type="button"
+            data-share-hide
+            aria-label={`Compare another ${role}`}
+            onClick={() => send({ type: "add-slot", role })}
+            className="quiet-button"
+          >
+            {several ? "+" : "+ Compare"}
+          </button>
+        )}
+        {(person.label !== "" || missingFields(person).length === 0) && (
+          <input
+            type="text"
+            data-label-input
+            enterKeyHint="done"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={LABEL_MAX_LENGTH}
+            placeholder={several ? "Label" : "Add label"}
+            aria-label={`Label for ${role}`}
+            value={person.label}
+            onChange={(event) => send({ type: "label", role, label: event.target.value })}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") event.currentTarget.blur()
+            }}
+            className="label-input"
+          />
+        )}
+      </div>
+      <div
+        className="grid touch-pan-y grid-cols-4 gap-1.5"
+        onPointerDown={(event) => {
+          swipe.current = { x: event.clientX, y: event.clientY, moved: false }
+        }}
+        onPointerUp={endSwipe}
+        onClickCapture={(event) => {
+          if (swipe.current?.moved) event.stopPropagation()
+          swipe.current = null
+        }}
+      >
+        {FIELDS.map((field) => (
+          <ValueCell key={field} board={board} role={role} field={field} send={send} />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function ValueCell({
+  board,
+  role,
+  field,
+  send,
+}: {
+  board: Board
+  role: Role
+  field: Field
+  send: Dispatch<Action>
+}) {
+  const person = personOf(board, role)
+  const active = board.active?.role === role && board.active.field === field
+  const typed = active ? board.draft.text : null
+  const value = typed === null ? storedText(person, field) : formatDraft(person, field, typed)
+  const partial =
+    active && field === "height" && person.heightM === null && typed === null
+      ? partialHeight(board)
+      : null
+  const echo = echoValue(person, field)
+  const [shown, unit] = (partial ?? value ?? "–").split(" ")
+
+  return (
+    <button
+      type="button"
+      aria-label={`${ROLE_NAMES[role]} ${field}: ${
+        hasValue(person, field) ? storedText(person, field) : "not entered"
+      }`}
+      aria-current={active ? "step" : undefined}
+      data-empty={value === null && partial === null ? "" : undefined}
+      onClick={() => send({ type: "activate", cell: { role, field } })}
+      className="cell"
     >
+      <span className="cell-name">{field}</span>
+      <span className="cell-value">
+        {shown}
+        {unit && <span className="cell-unit">{unit}</span>}
+        {typed !== null && <span className="caret" aria-hidden="true" />}
+      </span>
+      <span className="cell-echo">{echo ?? (field === "age" && value ? "years" : "\u00a0")}</span>
+    </button>
+  )
+}
+
+function storedText(person: Person, field: Field) {
+  if (field === "sex") {
+    return person.sex === null ? null : person.sex === "female" ? "Female" : "Male"
+  }
+  if (field === "age") return person.ageYears === null ? null : String(person.ageYears)
+  if (field === "height") {
+    return person.heightM === null ? null : formatHeight(person.heightM, person.heightUnit)
+  }
+  return person.weightKg === null ? null : formatWeight(person.weightKg, person.weightUnit)
+}
+
+function partialHeight({ draft }: Board) {
+  if (draft.feet === null && draft.inches === null) return null
+  return `${draft.feet ?? "–"}′${draft.inches ?? "–"}″`
+}
+
+/* ── The numbers behind the answer ─────────────────────────────────────── */
+
+function Details({
+  match: { recipient, donor },
+  weightRatio,
+  onNewDonor,
+  onStartOver,
+}: {
+  match: MatchResult
+  weightRatio: string
+  onNewDonor: () => void
+  onStartOver: () => void
+}) {
+  const rows: { term: TermId; name: string; show: (p: PhmBreakdown) => string }[] = [
+    {
+      term: "heart-mass",
+      name: "Predicted heart mass",
+      show: (p) => formatGrams(p.predictedHeartMassG),
+    },
+    {
+      term: "ventricles",
+      name: "LV / RV",
+      show: (p) =>
+        `${p.leftVentricularMassG.toFixed(0)} / ${formatGrams(p.rightVentricularMassG)}`,
+    },
+    { term: "bmi", name: "BMI", show: (p) => formatBmi(p.bmi) },
+    { term: "bsa", name: "BSA", show: (p) => formatBsa(p.bsaM2) },
+  ]
+
+  return (
+    <section className="area-panel area-details" aria-label="Details">
+      <table className="details-table">
+        <thead>
+          <tr>
+            <td />
+            <th scope="col" className="text-recipient">
+              Recipient
+            </th>
+            <th scope="col" className="text-donor">
+              Donor
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ term, name, show }, i) => (
+            <tr key={term} className={i === 0 ? "font-bold" : undefined}>
+              <th scope="row">
+                <Term id={term}>{name}</Term>
+              </th>
+              <td>{show(recipient)}</td>
+              <td>{show(donor)}</td>
+            </tr>
+          ))}
+          <tr>
+            <th scope="row" colSpan={2}>
+              <Term id="weight-ratio">Donor ÷ recipient weight</Term>
+            </th>
+            <td>{weightRatio}</td>
+          </tr>
+        </tbody>
+      </table>
+      <div className="details-actions" data-share-hide>
+        <button type="button" onClick={onNewDonor} className="action-button">
+          New donor
+          <span className="action-note">Keep this recipient</span>
+        </button>
+        <button type="button" onClick={onStartOver} className="action-button action-quiet">
+          Start over
+          <span className="action-note">Clear everything</span>
+        </button>
+      </div>
+    </section>
+  )
+}
+
+function weightRatio(board: Board) {
+  const recipient = personOf(board, "recipient").weightKg
+  const donor = personOf(board, "donor").weightKg
+  return recipient && donor ? `${((donor / recipient) * 100).toFixed(0)}%` : "–"
+}
+
+/* ── Icons ─────────────────────────────────────────────────────────────── */
+
+const iconProps = {
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+  "aria-hidden": true,
+} as const
+
+function ShareIcon() {
+  return (
+    <svg {...iconProps} strokeWidth={2.2} className="size-6">
       <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
       <polyline points="16 6 12 2 8 6" />
       <line x1="12" y1="2" x2="12" y2="15" />
@@ -64,701 +532,22 @@ function ShareIcon({ className }: { className?: string }) {
   )
 }
 
-function FormulaIcon({ className }: { className?: string }) {
+function HelpIcon() {
   return (
-    <span
-      className={cn(
-        "inline-flex items-center justify-center text-[0.95rem] font-bold italic leading-none tracking-tight text-stone-950",
-        className
-      )}
-      aria-hidden="true"
-    >
-      f(x)
-    </span>
-  )
-}
-
-function BackIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2.5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <path d="M15 18l-6-6 6-6" />
+    <svg {...iconProps} strokeWidth={2.2} className="size-[1.65rem]">
+      <circle cx="12" cy="12" r="9.5" />
+      <path d="M9.3 9.2a2.8 2.8 0 0 1 5.4.9c0 1.9-2.7 2.3-2.7 4" />
+      <path d="M12 17.4v.01" />
     </svg>
   )
 }
 
-/**
- * Prepare the shell for html-to-image capture.
- *
- * Range inputs and overflow-x-auto rows (esp. Height) rasterize with blurry /
- * banded tracks in the shared PNG. Replace each slider with a crisp solid-color
- * track + thumb, and clear overflow on metric rows for the duration of capture.
- */
-function prepareShareCapture(root: HTMLElement): () => void {
-  const restores: Array<() => void> = []
-
-  // Carousel tracks are 300% wide with a translate. Flattening that track to
-  // 100% without expanding the visible tile squeezes A/B/C onto one screen
-  // (or leaves the active tile at 1/3 width). Keep only the tile on screen.
-  root.querySelectorAll<HTMLElement>("[data-tile-track]").forEach((track) => {
-    const prevWidth = track.style.width
-    const prevTransform = track.style.transform
-    const prevTransition = track.style.transition
-    track.style.width = "100%"
-    track.style.transform = "none"
-    track.style.transition = "none"
-
-    const tileRestores: Array<() => void> = []
-    track.querySelectorAll<HTMLElement>(":scope > [data-tile]").forEach((tile) => {
-      const prevDisplay = tile.style.display
-      const prevTileWidth = tile.style.width
-      if (tile.dataset.tile === "active") {
-        tile.style.width = "100%"
-      } else {
-        tile.style.display = "none"
-      }
-      tileRestores.push(() => {
-        tile.style.display = prevDisplay
-        tile.style.width = prevTileWidth
-      })
-    })
-
-    restores.push(() => {
-      for (let i = tileRestores.length - 1; i >= 0; i -= 1) tileRestores[i]()
-      track.style.width = prevWidth
-      track.style.transform = prevTransform
-      track.style.transition = prevTransition
-    })
-  })
-
-  // Layout must settle before slider overlays measure the visible tiles.
-  void root.offsetHeight
-
-  root.querySelectorAll<HTMLElement>(".panel-row-ht, .panel-row-wt").forEach((row) => {
-    const prevOverflow = row.style.overflow
-    const prevOverflowX = row.style.overflowX
-    row.style.overflow = "visible"
-    row.style.overflowX = "visible"
-    restores.push(() => {
-      row.style.overflow = prevOverflow
-      row.style.overflowX = prevOverflowX
-    })
-
-    row.querySelectorAll<HTMLElement>(".overflow-x-auto, [class*='overflow-x-auto']").forEach((chipRow) => {
-      const prev = chipRow.style.overflowX
-      chipRow.style.overflowX = "visible"
-      restores.push(() => {
-        chipRow.style.overflowX = prev
-      })
-    })
-  })
-
-  root.querySelectorAll<HTMLInputElement>("input[type='range'], input.metric-range").forEach((el) => {
-    const min = Number(el.min)
-    const max = Number(el.max)
-    const value = Number(el.value)
-    const lo = Number.isFinite(min) ? min : 0
-    const hi = Number.isFinite(max) && max > lo ? max : lo + 100
-    const pct = Math.min(100, Math.max(0, ((value - lo) / (hi - lo)) * 100))
-
-    const host = el.parentElement
-    if (!host) return
-    if (el.closest("[data-share-hide='true']")) return
-
-    const prevHostPosition = host.style.position
-    if (getComputedStyle(host).position === "static") {
-      host.style.position = "relative"
-    }
-
-    // Anchor the overlay to this input’s box inside the Ht/Wt card (not the card center).
-    const hostRect = host.getBoundingClientRect()
-    const elRect = el.getBoundingClientRect()
-    if (elRect.width < 1 || elRect.height < 1) return
-    const top = elRect.top - hostRect.top
-    const left = elRect.left - hostRect.left
-    const width = elRect.width
-    const height = elRect.height || 32
-
-    const thumbPx = 22
-    const trackH = 8
-    const overlay = document.createElement("div")
-    overlay.setAttribute("data-share-slider", "true")
-    overlay.setAttribute("aria-hidden", "true")
-    overlay.style.cssText = [
-      "position:absolute",
-      `left:${left}px`,
-      `top:${top}px`,
-      `width:${width}px`,
-      `height:${height}px`,
-      "pointer-events:none",
-      "z-index:2",
-    ].join(";")
-
-    const track = document.createElement("div")
-    track.style.cssText = [
-      "position:absolute",
-      "left:0",
-      "right:0",
-      "top:50%",
-      `height:${trackH}px`,
-      `margin-top:-${trackH / 2}px`,
-      "border-radius:999px",
-      "background:#d6d3d1",
-    ].join(";")
-
-    const fill = document.createElement("div")
-    fill.style.cssText = [
-      "position:absolute",
-      "left:0",
-      "top:0",
-      "bottom:0",
-      `width:${pct}%`,
-      "border-radius:999px",
-      "background:#a8a29e",
-    ].join(";")
-    track.appendChild(fill)
-
-    const thumb = document.createElement("div")
-    const thumbLeft = Math.max(0, Math.min(width - thumbPx, (pct / 100) * width - thumbPx / 2))
-    thumb.style.cssText = [
-      "position:absolute",
-      `left:${thumbLeft}px`,
-      "top:50%",
-      `width:${thumbPx}px`,
-      `height:${thumbPx}px`,
-      `margin-top:-${thumbPx / 2}px`,
-      "border-radius:999px",
-      "background:#1c1917",
-      "border:3px solid #fafaf9",
-      "box-sizing:border-box",
-    ].join(";")
-
-    overlay.appendChild(track)
-    overlay.appendChild(thumb)
-    host.appendChild(overlay)
-
-    const prevOpacity = el.style.opacity
-    const prevPointer = el.style.pointerEvents
-    el.style.opacity = "0"
-    el.style.pointerEvents = "none"
-
-    restores.push(() => {
-      overlay.remove()
-      el.style.opacity = prevOpacity
-      el.style.pointerEvents = prevPointer
-      host.style.position = prevHostPosition
-    })
-  })
-
-  return () => {
-    for (let i = restores.length - 1; i >= 0; i -= 1) restores[i]()
-  }
-}
-
-export function MatchBoard() {
-  const [recipients, setRecipients] = useState<PersonDraft[]>(() => [
-    { ...defaultRecipient },
-    { ...defaultRecipient },
-    { ...defaultRecipient },
-  ])
-  const [donors, setDonors] = useState<PersonDraft[]>(() => [
-    { ...defaultDonor },
-    { ...defaultDonor },
-    { ...defaultDonor },
-  ])
-  const [recipientIndex, setRecipientIndex] = useState(0)
-  const [donorIndex, setDonorIndex] = useState(0)
-  const recipient = recipients[recipientIndex]
-  const donor = donors[donorIndex]
-  const [tab, setTab] = useState<Tab>("calculator")
-  const [sharing, setSharing] = useState(false)
-  const shellRef = useRef<HTMLDivElement>(null)
-
-  const ready = isValidAdultMetrics(recipient) && isValidAdultMetrics(donor)
-  const match = ready ? matchDonorRecipient(recipient, donor) : null
-  const band = match ? phmRatioBand(match.phmRatio) : null
-  const sizeCaution = match ? phmSizeCaution(match.phmRatio) : null
-  const ratioPct = match ? Math.min(140, Math.max(0, match.phmRatio * 100)) : 0
-  const pediatricRecipient = recipient.ageYears < 18
-
-  async function handleShare() {
-    const node = shellRef.current
-    if (!node || sharing) return
-    setSharing(true)
-    const restoreCapture = prepareShareCapture(node)
-    try {
-      // Let layout settle after slider overlays / overflow tweaks.
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
-      // Capture a PNG of the calculator shell (screenshot), not a text summary.
-      const blob = await toBlob(node, {
-        backgroundColor: "#f3efe6",
-        // Integer DPR — fractional ratios soft-blur thin Ht tracks in the PNG.
-        pixelRatio: Math.max(2, Math.round(window.devicePixelRatio || 2)),
-        cacheBust: true,
-        // Fixed shell can confuse layout during clone — pin to its painted box.
-        style: {
-          position: "relative",
-          top: "0",
-          left: "0",
-          right: "auto",
-          margin: "0",
-          transform: "none",
-          height: `${node.offsetHeight}px`,
-          maxHeight: `${node.offsetHeight}px`,
-          width: `${node.offsetWidth}px`,
-          maxWidth: `${node.offsetWidth}px`,
-        },
-        filter: (el) => {
-          if (!(el instanceof HTMLElement)) return true
-          // Omit the share control itself from the shot.
-          return el.dataset.shareHide !== "true"
-        },
-      })
-      if (!blob) throw new Error("screenshot failed")
-
-      const file = new File([blob], "donorman-phm.png", { type: "image/png" })
-      const shareData: ShareData = {
-        files: [file],
-        title: "DonorMan PHM Result",
-      }
-
-      if (typeof navigator.canShare === "function" && navigator.canShare(shareData)) {
-        await navigator.share(shareData)
-        return
-      }
-      if (navigator.share) {
-        // Some WebViews accept files without canShare reporting true.
-        try {
-          await navigator.share(shareData)
-          return
-        } catch (err) {
-          if (err instanceof DOMException && err.name === "AbortError") return
-        }
-      }
-
-      // Desktop / no file-share: download the PNG.
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement("a")
-      a.href = url
-      a.download = "donorman-phm.png"
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      URL.revokeObjectURL(url)
-    } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") return
-      // silent failure — share cancelled or capture unsupported
-    } finally {
-      restoreCapture()
-      setSharing(false)
-    }
-  }
-
+function CautionIcon() {
   return (
-    <div className="min-h-dvh w-full">
-      <div
-        ref={shellRef}
-        className="phone-shell flex flex-col overflow-hidden bg-[#f3efe6] min-[500px]:border-r min-[500px]:border-stone-300/70 min-[500px]:bg-[#f3efe6]/80 min-[500px]:shadow-[8px_0_28px_rgba(28,25,23,0.06)] landscape:border-0 landscape:bg-[#f3efe6] landscape:shadow-none"
-      >
-
-        {/* ── HEADER (beige, shared by both tabs) ────────────────────────── */}
-        <header className="phone-header shrink-0 border-b border-stone-200 pt-[max(0.25rem,env(safe-area-inset-top))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
-
-          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 pt-2.5 pb-1 landscape:px-4 landscape:pt-1.5 landscape:pb-0.5">
-            {/* Left: title or back button */}
-            {tab === "calculator" ? (
-              <h1 className="font-heading justify-self-start text-[1.4rem] text-stone-900 landscape:text-[1.25rem]">
-                DonorMan
-              </h1>
-            ) : (
-              <button
-                type="button"
-                aria-label="Back to calculator"
-                onClick={() => setTab("calculator")}
-                className="flex items-center gap-1 justify-self-start text-stone-700 hover:text-stone-900"
-              >
-                <BackIcon className="size-5" />
-                <span className="text-[0.85rem] font-semibold">Back</span>
-              </button>
-            )}
-
-            {/* Centre: PHM ratio (calculator tab only) */}
-            {tab === "calculator" && match ? (
-              <div className="flex flex-col items-center gap-0.5" aria-live="polite">
-                <div className="flex items-baseline justify-center gap-1.5">
-                  <p className="text-[1.6rem] font-bold leading-none tabular-nums text-stone-950">
-                    {formatRatio(match.phmRatio)}
-                  </p>
-                  <p className="text-[0.78rem] font-bold tracking-wide text-stone-950 uppercase">
-                    PHM ratio
-                  </p>
-                </div>
-                {sizeCaution && (
-                  <p className="text-[0.7rem] font-bold tracking-wide uppercase text-red-600">
-                    Caution · {sizeCaution}
-                  </p>
-                )}
-              </div>
-            ) : tab === "formulas" ? (
-              <p className="text-center text-[0.95rem] font-bold text-stone-800">Formulas</p>
-            ) : (
-              <div />
-            )}
-
-            {/* Right: share + formulas buttons */}
-            <div className="flex items-center justify-end gap-2">
-              {tab === "calculator" && (
-                <button
-                  type="button"
-                  aria-label="View formulas"
-                  onClick={() => setTab("formulas")}
-                  className="formulas-nav-btn flex size-9 items-center justify-center rounded-lg text-stone-950 hover:bg-stone-900/8 transition-colors"
-                >
-                  <FormulaIcon className="h-5 px-0.5" />
-                </button>
-              )}
-              <button
-                type="button"
-                aria-label="Share results"
-                data-share-hide="true"
-                disabled={sharing}
-                onClick={handleShare}
-                className="flex size-9 items-center justify-center rounded-lg text-stone-950 hover:bg-stone-900/8 transition-colors disabled:opacity-50"
-              >
-                <ShareIcon className="size-5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Gold PHM scale bar (calculator tab only) */}
-          {tab === "calculator" && match && (
-            <div className="space-y-1 bg-white px-3 py-1.5 landscape:space-y-0.5 landscape:py-1">
-              <div className="relative h-2 overflow-hidden rounded-full bg-stone-200 landscape:h-1.5">
-                <div
-                  className="absolute inset-y-0 left-0 rounded-full phm-scale-bar transition-[width] duration-150"
-                  style={{ width: `${ratioPct}%` }}
-                />
-                <div
-                  className="absolute inset-y-0 w-0.5 bg-stone-900/70"
-                  style={{ left: `${PHM_UNDERSIZE_RATIO * 100}%` }}
-                  aria-hidden="true"
-                />
-                <div
-                  className="absolute inset-y-0 w-0.5 bg-stone-900/70"
-                  style={{ left: `${Math.min(100, PHM_OVERSIZE_RATIO * 100)}%` }}
-                  aria-hidden="true"
-                />
-              </div>
-              <div className="flex items-center justify-between text-[0.88rem] font-bold text-stone-950">
-                <span>{formatPercent(match.phmPercentDifference)}</span>
-                <span
-                  className={cn(
-                    "font-bold",
-                    band === "ok" && "text-emerald-700",
-                    band === "caution" && "text-amber-600",
-                    band === "severe" && "text-red-600"
-                  )}
-                >
-                  {sizeCaution === "undersized"
-                    ? `< ${PHM_UNDERSIZE_RATIO}`
-                    : sizeCaution === "oversized"
-                      ? `> ${PHM_OVERSIZE_RATIO}`
-                      : `${PHM_UNDERSIZE_RATIO}–${PHM_OVERSIZE_RATIO}`}
-                </span>
-              </div>
-            </div>
-          )}
-
-          {/* Teal/rose two-colour divider (recipient / donor) */}
-          <div className="grid h-1 grid-cols-2" aria-hidden="true">
-            <div className="bg-teal-700" />
-            <div className="bg-rose-700" />
-          </div>
-
-          {tab === "calculator" && pediatricRecipient && (
-            <p
-              className="bg-amber-50 px-3 py-1.5 text-center text-[0.75rem] font-semibold leading-snug text-amber-900"
-              role="status"
-            >
-              Not validated for pediatric recipients
-            </p>
-          )}
-        </header>
-
-        {/* ── CALCULATOR TAB ──────────────────────────────────────────────── */}
-        {tab === "calculator" && (
-          <>
-            <main className="panels min-h-0 flex-1 gap-2 overflow-hidden px-3 pt-2 pb-1 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] landscape:gap-3 landscape:px-4 landscape:pt-2 landscape:pb-1">
-              <TileDeck
-                label="Recipient"
-                accent="recipient"
-                tiles={recipients}
-                index={recipientIndex}
-                onIndexChange={setRecipientIndex}
-                onTileChange={(tileIndex, next) =>
-                  setRecipients((current) => current.map((tile, i) => (i === tileIndex ? next : tile)))
-                }
-              />
-              <TileDeck
-                label="Donor"
-                accent="donor"
-                tiles={donors}
-                index={donorIndex}
-                onIndexChange={setDonorIndex}
-                onTileChange={(tileIndex, next) =>
-                  setDonors((current) => current.map((tile, i) => (i === tileIndex ? next : tile)))
-                }
-              />
-            </main>
-
-            {match && (
-              <footer className="shrink-0 border-t border-stone-200 bg-white px-2.5 pt-1 pb-1.5 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] landscape:px-4 landscape:pt-1 landscape:pb-1">
-                <div className="landscape:flex landscape:flex-wrap landscape:items-center landscape:justify-center landscape:gap-x-3 landscape:gap-y-1">
-                  <div className="grid min-w-0 grid-cols-2 place-items-center gap-x-2 gap-y-0 landscape:flex landscape:flex-none landscape:justify-center landscape:gap-x-3">
-                    <BmiBlock
-                      label={`Recipient ${TILE_LETTERS[recipientIndex]}`}
-                      bmi={match.recipient.bmi}
-                      bsaM2={match.recipient.bsaM2}
-                      tone="recipient"
-                    />
-                    <BmiBlock
-                      label={`Donor ${TILE_LETTERS[donorIndex]}`}
-                      bmi={match.donor.bmi}
-                      bsaM2={match.donor.bsaM2}
-                      tone="donor"
-                    />
-                  </div>
-
-                  <div className="mt-0.5 grid min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-x-1 border-t border-stone-200/90 pt-0.5 landscape:mt-0 landscape:flex landscape:flex-none landscape:justify-center landscape:gap-x-3 landscape:border-t-0 landscape:pt-0">
-                    <HeartGrams
-                      mass={match.recipient.predictedHeartMassG}
-                      lv={match.recipient.leftVentricularMassG}
-                      rv={match.recipient.rightVentricularMassG}
-                      tone="recipient"
-                    />
-                    <p
-                      className="px-1 text-center text-[0.72rem] font-bold tabular-nums text-stone-800"
-                      aria-live="polite"
-                    >
-                      <span className="block font-semibold text-stone-500">D/R Ratio</span>
-                      <span className="text-[0.95rem] text-stone-900">
-                        {formatWeightPercent(donor.weightKg, recipient.weightKg)}
-                      </span>
-                    </p>
-                    <HeartGrams
-                      mass={match.donor.predictedHeartMassG}
-                      lv={match.donor.leftVentricularMassG}
-                      rv={match.donor.rightVentricularMassG}
-                      tone="donor"
-                    />
-                  </div>
-                </div>
-              </footer>
-            )}
-          </>
-        )}
-
-        {/* ── FORMULAS TAB ────────────────────────────────────────────────── */}
-        {tab === "formulas" && (
-          <main className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain px-4 py-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-            <FormulasPage />
-          </main>
-        )}
-
-        {/* ── IPAD INLINE FORMULA STRIP (always visible below the data entry) */}
-        {tab === "calculator" && (
-          <div className="ipad-formula-strip hidden overflow-y-auto overscroll-y-contain border-t border-[#011752]/10 bg-white/60 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            <p className="mb-2 text-[0.7rem] font-bold uppercase tracking-widest text-[#011752]/50">
-              Formulas
-            </p>
-            <FormulasPage />
-          </div>
-        )}
-      </div>
-    </div>
-  )
-}
-
-/* ─── Formula page content ──────────────────────────────────────────────── */
-
-function Eq({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="my-2 overflow-x-auto rounded-lg bg-[#011752]/8 px-3 py-2.5 font-mono text-[0.82rem] font-semibold text-stone-900 ring-1 ring-[#011752]/10">
-      {children}
-    </div>
-  )
-}
-
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="space-y-1">
-      <h2 className="text-[0.75rem] font-bold uppercase tracking-widest text-[#011752]/60">{title}</h2>
-      {children}
-    </section>
-  )
-}
-
-function Cite({ children }: { children: React.ReactNode }) {
-  return (
-    <p className="mt-1 text-[0.72rem] leading-relaxed text-stone-500 italic">{children}</p>
-  )
-}
-
-function FormulasPage() {
-  return (
-    <div className="mx-auto max-w-lg space-y-5 text-stone-800">
-      <p className="text-[0.8rem] leading-relaxed text-stone-500">
-        Adult equations from MESA cohort studies used by UNOS / ISHLT PHM calculators.
-        Height in metres (m), weight in kg, age in years.
-      </p>
-
-      <Section title="Left Ventricular Mass (LVM)">
-        <Eq>
-          LVM (g) = a × height^0.54 × weight^0.61
-          <br />
-          <span className="text-stone-500">  a = 6.82 (female)   a = 8.25 (male)</span>
-        </Eq>
-        <Cite>Bluemke DA et al. JAMA 2008; 299(22):2650–2659. MESA cohort.</Cite>
-      </Section>
-
-      <Section title="Right Ventricular Mass (RVM)">
-        <Eq>
-          RVM (g) = a × age^−0.32 × height^1.135 × weight^0.315
-          <br />
-          <span className="text-stone-500">  a = 10.59 (female)  a = 11.25 (male)</span>
-        </Eq>
-        <Cite>Kawut SM et al. Circulation 2012; 125(23):2847–2856. MESA-RV cohort.</Cite>
-      </Section>
-
-      <Section title="Predicted Heart Mass (PHM)">
-        <Eq>PHM (g) = LVM + RVM</Eq>
-        <Cite>Combined ventricular mass as used by UNOS / ISHLT sizing calculators.</Cite>
-      </Section>
-
-      <Section title="PHM Ratio &amp; % Difference">
-        <Eq>
-          ratio = donor PHM ÷ recipient PHM
-          <br />
-          % diff = (donor − recipient) ÷ recipient × 100
-        </Eq>
-        <Eq>
-          <span className="text-emerald-700">0.86 – 1.20  →  acceptable (green)</span>
-          <br />
-          <span className="text-amber-600">{"< 0.86 or > 1.20  →  caution (amber)"}</span>
-          <br />
-          <span className="text-red-600">{"< 0.75  →  severe undersize (red)"}</span>
-        </Eq>
-        <Cite>Thresholds: ISHLT / UNOS PHM guidance, 2016 consensus.</Cite>
-      </Section>
-
-      <Section title="Body Mass Index (BMI)">
-        <Eq>BMI (kg/m²) = weight ÷ height²</Eq>
-      </Section>
-
-      <Section title="Body Surface Area (BSA)">
-        <Eq>
-          BSA (m²) = 0.007184 × weight^0.425 × height_cm^0.725
-        </Eq>
-        <Cite>DuBois D &amp; DuBois EF. Archives of Internal Medicine 1916; 17(6):863–871.</Cite>
-      </Section>
-
-      <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[0.78rem] leading-relaxed text-amber-900">
-        <strong>Clinical disclaimer:</strong> DonorMan is a calculation aid. It is not a
-        medical device, not validated for pediatric recipients, and does not replace
-        institutional protocols or clinical judgment.
-      </div>
-    </div>
-  )
-}
-
-/* ─── Helper components ─────────────────────────────────────────────────── */
-
-function formatWeightPercent(donorKg: number, recipientKg: number) {
-  if (!Number.isFinite(donorKg) || !Number.isFinite(recipientKg) || recipientKg <= 0) {
-    return "—"
-  }
-  return `${((donorKg / recipientKg) * 100).toFixed(0)}%`
-}
-
-function BmiBlock({
-  label,
-  bmi,
-  bsaM2,
-  tone,
-}: {
-  label: string
-  bmi: number
-  bsaM2: number
-  tone: "recipient" | "donor"
-}) {
-  return (
-    <div className="min-w-0 text-center">
-      <div className="flex items-center justify-center gap-1">
-        <span
-          className={cn(
-            "size-1.5 shrink-0 rounded-full",
-            tone === "recipient" ? "bg-teal-700" : "bg-rose-700"
-          )}
-        />
-        <p
-          className={cn(
-            "text-[0.65rem] font-bold tracking-wide uppercase",
-            tone === "recipient" ? "text-teal-800" : "text-rose-800"
-          )}
-        >
-          {label}
-        </p>
-      </div>
-      <p className="mt-0.5 flex flex-wrap items-baseline justify-center gap-x-1.5 gap-y-0">
-        <span className="text-[0.65rem] font-bold tracking-wide text-stone-500 uppercase">
-          BMI
-        </span>
-        <span className="text-[1.2rem] font-bold leading-none tabular-nums text-stone-900">
-          {formatBmi(bmi)}
-        </span>
-        <span className="text-[0.7rem] font-semibold tabular-nums text-stone-600">
-          · BSA {formatBsa(bsaM2)}
-        </span>
-      </p>
-    </div>
-  )
-}
-
-function HeartGrams({
-  mass,
-  lv,
-  rv,
-  tone,
-}: {
-  mass: number
-  lv: number
-  rv: number
-  tone: "recipient" | "donor"
-}) {
-  return (
-    <div className="min-w-0 text-center">
-      <p
-        className={cn(
-          "text-[0.6rem] font-bold tracking-wide uppercase",
-          tone === "recipient" ? "text-teal-800" : "text-rose-800"
-        )}
-      >
-        Heart
-      </p>
-      <p className="text-[0.95rem] font-bold leading-none tabular-nums text-stone-800">
-        {formatGrams(mass)}
-      </p>
-      <p className="mt-0.5 text-[0.65rem] font-medium tabular-nums text-stone-500">
-        LV {formatGrams(lv)} · RV {formatGrams(rv)}
-      </p>
-    </div>
+    <svg {...iconProps} strokeWidth={2.4} className="size-4">
+      <path d="M12 3.5 2.5 20h19z" />
+      <path d="M12 10v4.5" />
+      <path d="M12 17.2v.01" />
+    </svg>
   )
 }

@@ -3,21 +3,86 @@
 @theme inline {
   --font-sans: var(--font-sans);
   --font-heading: var(--font-heading);
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-key: var(--key);
+  --color-recipient: var(--recipient);
+  --color-donor: var(--donor);
+  --color-good: var(--good);
+  --color-caution: var(--caution);
+  --color-caution-soft: var(--caution-soft);
 }
 
+/* Day: warm paper. */
 :root {
-  color-scheme: light;
-  --background: #f3efe6;
-  --foreground: #1c1917;
-  /* Icon navy (used for iPad frame and formula accents only) */
-  --icon-navy: #011752;
+  color-scheme: light dark;
+  --paper: #f3efe6;
+  --card: #fffdf9;
+  --ink: #1c1917;
+  --muted: #5c554d;
+  --line: #ddd5c6;
+  --key: #e9e2d4;
+  --key-tint: #dcd3c1;
+  --key-down: #cdc2ac;
+  --recipient: #0f766e;
+  --recipient-soft: #dcf0ec;
+  --donor: #be123c;
+  --donor-soft: #fbe4e9;
+  --good: #047857;
+  --good-soft: #e0f3e9;
+  --caution: #cf1616;
+  --caution-soft: #ffefed;
+  --action: #011752;
+  --on-action: #ffffff;
   /* Filled ASAP by viewport-boot / ViewportHeight from visualViewport */
   --app-height: 100dvh;
   --app-top: 0px;
 }
 
+/* Night: follows the phone's Dark Mode. No large bright areas, no pure white. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #0a0f1d;
+    --card: #141b2f;
+    --ink: #f1eade;
+    --muted: #a9afc3;
+    --line: #2a3350;
+    --key: #1e2741;
+    --key-tint: #2a3555;
+    --key-down: #3b4873;
+    --recipient: #5fdccd;
+    --recipient-soft: #123337;
+    --donor: #ff9db0;
+    --donor-soft: #3a1b2a;
+    --good: #62d9a8;
+    --good-soft: #0f2f28;
+    --caution: #ff7b78;
+    --caution-soft: #38181f;
+    --action: #3f5bd0;
+    --on-action: #ffffff;
+  }
+}
+
 html {
   overscroll-behavior-x: none;
+}
+
+/* iPad shows the same screen as the phone, only larger. Every size below is in
+   rem so that this one number scales all of it. */
+@media (min-width: 700px) and (min-height: 600px) {
+  html {
+    font-size: 125%;
+  }
+}
+
+@media (orientation: landscape) and (min-width: 1000px) and (min-height: 700px),
+  (min-width: 1000px) and (min-height: 1300px) {
+  html {
+    font-size: 150%;
+  }
 }
 
 html,
@@ -31,52 +96,14 @@ body {
 }
 
 body {
-  background:
-    radial-gradient(900px 420px at 0% -5%, rgba(15, 118, 110, 0.14), transparent 55%),
-    radial-gradient(800px 380px at 100% 0%, rgba(190, 18, 60, 0.1), transparent 50%),
-    linear-gradient(180deg, #f4efe6 0%, #ebe4d8 100%);
-  color: var(--foreground);
+  background: var(--paper);
+  color: var(--ink);
   font-family: var(--font-sans), "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   /* Prevent rubber-band revealing empty canvas outside the phone shell */
   overflow: hidden;
   overscroll-behavior: none;
-  overscroll-behavior-x: none;
-}
-
-/* Short-landscape panel tweaks (shell width is set AFTER .phone-shell below) */
-@media (max-height: 500px) {
-  body {
-    overflow: hidden;
-    overscroll-behavior: none;
-  }
-
-  .phone-shell > header {
-    position: relative;
-  }
-
-  .phone-shell > main {
-    flex: 1 1 auto;
-    min-height: 0;
-  }
-
-  .phone-shell > main.panels {
-    min-height: 0;
-  }
-
-  .ipad-formula-strip {
-    display: none !important;
-  }
-
-  .panel-row-ht > div:first-child,
-  .panel-row-wt > div:first-child {
-    flex-shrink: 0;
-  }
-
-  .metric-range {
-    height: 1.75rem;
-  }
 }
 
 .font-heading {
@@ -85,373 +112,677 @@ body {
   font-synthesis: none;
 }
 
-/* Keep typed values readable on iPhone without zooming */
-input[type="text"],
-input[type="number"] {
-  font-size: 16px;
-  font-weight: 600;
-}
-
-/* Panel entry type — age, height, and weight. Footer grams stay unchanged.
-   Must beat `input[type="text"] { font-size: 16px }`. */
-input.metric-entry-input {
-  font-size: 1.15rem;
-  font-weight: 700;
-}
-
-/* Label sits in the small Recipient A / Donor A row. 16px avoids iOS focus zoom. */
-input.person-label-input {
-  font-size: 16px;
-  font-weight: 600;
-}
-
-input[type="range"],
-input.metric-range {
-  -webkit-appearance: none;
-  appearance: none;
-  background: transparent;
-  /* Capacitor / iOS WKWebView: claim the gesture so parent overflow scroll
-     cannot steal horizontal drag after the initial tap. */
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-}
-
-/* PHM scale bar — teal (undersized end) → rose (oversized end) */
-.phm-scale-bar {
-  background: linear-gradient(to right, #0f766e, #be123c);
-}
-
-input[type="range"]::-webkit-slider-runnable-track,
-input.metric-range::-webkit-slider-runnable-track {
-  height: 0.5rem;
-  border-radius: 999px;
-  background: #d6d3d1;
-}
-
-input[type="range"]::-webkit-slider-thumb,
-input.metric-range::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  /* Center thumb on the track; keep a large hit target for finger drag. */
-  margin-top: -0.55rem;
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 999px;
-  background: #1c1917;
-  border: 3px solid #fafaf9;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+button {
   cursor: pointer;
-  /* Improve iOS thumb hit-testing during drag */
-  touch-action: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
-input[type="range"]::-moz-range-track {
-  height: 0.5rem;
-  border-radius: 999px;
-  background: #d6d3d1;
+:focus-visible {
+  outline: 3px solid var(--action);
+  outline-offset: 2px;
 }
 
-input[type="range"]::-moz-range-thumb {
-  width: 1.5rem;
-  height: 1.5rem;
-  border: 3px solid #fafaf9;
-  border-radius: 999px;
-  background: #1c1917;
-  cursor: pointer;
-}
-
-/* Avoid iOS zoom on number fields */
-input[type="number"] {
-  font-size: 16px;
-}
-
-/*
-  Pin the shell to the visual viewport height. Use --app-height (from
-  visualViewport) so the first portrait paint matches the layout you get after
-  rotating to landscape and back — 100dvh alone is wrong on the first iOS frame.
-
-  While a number field is focused (data-editing), --app-height tracks the area
-  above the keyboard and only the active panel is shown so digits stay visible.
-*/
+/* ── Shell ───────────────────────────────────────────────────────────────
+   One screen, no scrolling: the answer, the eight values, then a panel that
+   holds either the control for the value being entered or the details. Nothing
+   here uses transforms or filters, because both soften text on iOS. */
 .phone-shell {
   position: fixed;
-  /* Keep top at 0 — following visualViewport.offsetTop puts the shell on
-     subpixel bounds and makes the DonorMan / PHM header text blurry on iOS. */
   top: 0;
   left: 0;
   right: 0;
-  width: 100%;
-  max-width: 26.875rem;
-  /* Integer px only via --app-height; fractional heights blur header text. */
-  height: var(--app-height, 100dvh);
-  max-height: var(--app-height, 100dvh);
   margin-inline: auto;
-  /* No transform on the shell — nested 3D layers with the header blur text on iOS. */
-}
-
-/*
-  Header text sharpness on iOS: avoid ANY transform/compositing layer here.
-  translateZ / translate3d on the header (or its titles) softens Fraunces + PHM
-  numerals on retina. Prefer subpixel smoothing + no 3D layer.
-*/
-.phone-shell > header.phone-header {
-  position: relative;
-  z-index: 2;
-  overflow: visible;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: geometricPrecision;
-  /* Warm beige header — unchanged from original */
-  background-color: #efe8dc;
-  transform: none !important;
-  -webkit-transform: none !important;
-  filter: none !important;
-  backdrop-filter: none !important;
-  will-change: auto;
-}
-
-.phone-shell > header.phone-header h1,
-.phone-shell > header.phone-header p,
-.phone-shell > header.phone-header span {
-  transform: none !important;
-  -webkit-transform: none !important;
-  filter: none !important;
-  text-shadow: none;
-  /* Do not force color: inherit — that overrides PHM band / caution red utilities */
-}
-
-/*
-  DonorMan title: fixed-weight Fraunces (see layout.tsx) + roomy line box.
-  Variable Soft/opsz axes were softening the top half of glyphs on iOS.
-*/
-.phone-shell > header.phone-header h1 {
-  letter-spacing: 0.01em;
-  font-weight: 700;
-  line-height: 1.4;
-  overflow: visible;
-  padding-block: 0.18em 0.12em;
-  font-optical-sizing: none;
-  font-synthesis: none;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-rendering: geometricPrecision;
-  -webkit-text-stroke: 0;
-  -webkit-text-fill-color: #1c1917;
-  color: #1c1917;
-}
-
-/*
-  Portrait: two equal rows — Recipient and Donor MUST share identical outer
-  height regardless of ft/in vs cm content. Prefer grid over flex: iOS Safari
-  still sizes flex items by content min-size in some cases even with min-h-0.
-*/
-.phone-shell > main.panels {
+  width: 100%;
+  max-width: 30rem;
+  height: var(--app-height, 100dvh);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
-  align-content: stretch;
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-areas: "header" "answer" "people" "panel";
+  gap: 0.625rem;
+  padding: env(safe-area-inset-top) max(0.75rem, env(safe-area-inset-right))
+    max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+  background: var(--paper);
+  color: var(--ink);
 }
 
-.phone-shell > main.panels > [data-panel] {
-  min-height: 0;
-  max-height: 100%;
-  height: 100%;
-  align-self: stretch;
-}
-
-.tile-deck,
-.tile-deck section,
-.tile-deck > div:last-child {
-  touch-action: pan-y;
-}
-
-/* Typing focus mode: one panel fills the space above the keyboard */
-.phone-shell[data-editing] > main.panels {
+.phone-shell.guide-page {
+  max-width: 40rem;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas: "header" "guide";
+}
+
+.area-header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 3rem;
+  margin-bottom: -0.375rem;
+}
+
+.area-answer {
+  grid-area: answer;
+}
+
+.area-people {
+  grid-area: people;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.5rem;
+}
+
+.area-panel {
+  grid-area: panel;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+/* ── Answer ────────────────────────────────────────────────────────────── */
+.area-answer {
+  border-radius: 1.25rem;
+  background: var(--card);
+  padding: 0.75rem 1rem;
+}
+
+.area-answer[data-tone="good"] {
+  background: var(--good-soft);
+}
+
+.area-answer[data-tone="caution"],
+.area-answer[data-tone="severe"] {
+  background: var(--caution-soft);
+}
+
+/* Room for a two-line verdict, so nothing jumps when the answer appears. */
+.answer-top {
+  display: flex;
+  align-items: center;
+  gap: 1.125rem;
+  min-height: 4.75rem;
+}
+
+.answer-number {
+  font-size: 4.25rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.area-answer:not([data-tone]) .answer-number {
+  color: var(--muted);
+  opacity: 0.5;
+}
+
+.answer-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 0.75rem;
+  line-height: 1.5rem;
+}
+
+.scale {
+  margin-top: 0.5rem;
+}
+
+.scale-track {
+  position: relative;
+  display: flex;
+  height: 0.5rem;
+  gap: 2px;
+}
+
+.scale-track > span:not(.scale-marker) {
+  border-radius: 0.25rem;
+}
+
+.scale-caution {
+  background: var(--caution);
+  opacity: 0.45;
+}
+
+.scale-good {
+  flex: 1;
+  background: var(--good);
+  opacity: 0.75;
+}
+
+.scale-marker {
+  position: absolute;
+  top: -0.375rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-left: -0.625rem;
+  border-radius: 999px;
+  border: 0.25rem solid var(--ink);
+  background: var(--paper);
+}
+
+.scale-labels {
+  position: relative;
+  height: 1rem;
+  margin-top: 0.4375rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1rem;
+  color: var(--muted);
+}
+
+.scale-labels > span {
+  position: absolute;
+}
+
+.scale-tick {
+  width: 2.5rem;
+  margin-left: -1.25rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Recipient and donor ───────────────────────────────────────────────── */
+.person {
+  --role: var(--recipient);
+  --role-soft: var(--recipient-soft);
+}
+
+.person[data-role="donor"] {
+  --role: var(--donor);
+  --role-soft: var(--donor-soft);
+}
+
+.person-head {
+  display: flex;
+  height: 2rem;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.person-name {
+  margin-right: 0.25rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: var(--role);
+}
+
+.slot {
+  position: relative;
+  display: flex;
+  height: 1.875rem;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.3125rem;
+  border-radius: 999px;
+  background: var(--key);
+  padding-inline: 0.6875rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.slot[aria-pressed="true"] {
+  background: var(--role);
+  color: var(--paper);
+}
+
+/* Small pills still get a finger-sized target. */
+.slot::after,
+.quiet-button::after,
+.term::after {
+  content: "";
+  position: absolute;
+  inset: -0.5rem -0.1875rem;
+}
+
+.quiet-button {
+  position: relative;
+  min-width: 2.25rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* At least 16px keeps iOS from zooming when the field is focused. */
+.label-input {
+  min-width: 0;
+  flex: 1;
+  background: transparent;
+  text-align: right;
+  text-overflow: ellipsis;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.label-input::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+.cell {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.875rem;
+  border: 2px solid transparent;
+  background: var(--card);
+  padding: 0.25rem 0.125rem;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cell[data-empty] {
+  border: 2px dashed var(--line);
+  background: transparent;
+}
+
+.cell[aria-current="step"] {
+  border: 2px solid var(--role);
+  background: var(--role-soft);
+}
+
+.cell-name,
+.cell-echo {
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 0.9375rem;
+  color: var(--muted);
+}
+
+.cell-name {
+  text-transform: capitalize;
+}
+
+.cell-value {
+  display: flex;
+  align-items: center;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  line-height: 1.5625rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.cell-unit {
+  margin-left: 0.1875rem;
+  font-size: 0.875rem;
+}
+
+.caret {
+  width: 2px;
+  height: 1.25rem;
+  margin-left: 2px;
+  background: var(--role);
+}
+
+/* ── Entry pad ─────────────────────────────────────────────────────────── */
+.pad-head {
+  display: flex;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.pad-title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pad {
+  display: grid;
+  min-height: 0;
+  max-height: 21.25rem;
+  flex: 1;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  gap: 0.375rem;
+}
+
+.pad-sex {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: minmax(0, 1fr);
 }
 
-.phone-shell[data-editing="recipient"] > main.panels > [data-panel="donor"],
-.phone-shell[data-editing="donor"] > main.panels > [data-panel="recipient"] {
-  display: none;
+/* Six tiles for feet and the half inch, then the inches four to a row. */
+.pad-feet {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
 }
 
-.phone-shell[data-editing] > footer {
-  display: none;
+.pad-feet > .key {
+  grid-column: span 3;
 }
 
-/*
-  Weight-field focus: hide the Height row so the Weight row gets full panel
-  height and is never obscured by the keyboard. This mirrors how the other
-  panel is hidden — prevents layout jitter on iPhone when editing weight.
-*/
-.phone-shell[data-editing][data-editing-field="wt"] .panel-row-ht {
-  display: none;
-}
-.phone-shell[data-editing][data-editing-field="ht"] .panel-row-wt {
-  display: none;
+.pad-feet > .key-tinted {
+  grid-column: span 2;
+  font-size: 1.4375rem;
 }
 
-/*
-  Responsive shell widths MUST come after the base .phone-shell rule above,
-  or max-width: 26.875rem wins over landscape/tablet overrides.
-*/
+.key {
+  display: flex;
+  min-height: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.875rem;
+  background: var(--key);
+  font-size: 1.625rem;
+  font-weight: 600;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
 
-/* Phone landscape: full viewport width, side-by-side panels */
-@media (orientation: landscape) {
-  body {
-    overflow: hidden;
-    overscroll-behavior: none;
-  }
+.key-tinted {
+  background: var(--key-tint);
+}
 
+.key:active {
+  background: var(--key-down);
+}
+
+.key[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.key-action,
+.key-action:active {
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.key-action:active {
+  opacity: 0.8;
+}
+
+.unit-choice {
+  min-width: 2.625rem;
+  border-radius: 999px;
+  padding: 0.4375rem 0.625rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.unit-choice[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* ── Details ───────────────────────────────────────────────────────────── */
+/* Everything fits on current iPhones. Scrolling is only the safety net. */
+.area-details {
+  overflow-y: auto;
+}
+
+.details-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: clamp(0.8125rem, 4.1vw, 1rem);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.details-table tbody tr {
+  border-top: 1px solid var(--line);
+}
+
+.details-table th,
+.details-table td {
+  padding-block: 0.4375rem;
+  text-align: right;
+}
+
+.details-table th + th,
+.details-table td {
+  padding-left: 0.625rem;
+}
+
+.details-table th[scope="row"] {
+  text-align: left;
+  font-weight: inherit;
+}
+
+.details-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: auto;
+}
+
+/* Dotted line = tap to see what this means. */
+.term {
+  position: relative;
+  text-align: left;
+  font-weight: inherit;
+  /* Longhands on purpose: Safari ignores "underline dotted" in the shorthand. */
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--muted);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.crumb {
+  padding-block: 0.625rem;
+  color: var(--recipient);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.icon-button {
+  display: flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon-button:disabled {
+  opacity: 0.25;
+}
+
+.action-button {
+  display: flex;
+  min-height: 3.25rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.875rem;
+  background: var(--action);
+  color: var(--on-action);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.action-quiet {
+  background: var(--key);
+  color: var(--ink);
+}
+
+.action-note {
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+/* ── Explanation sheet ─────────────────────────────────────────────────── */
+.explain-sheet {
+  width: min(100%, 30rem);
+  max-width: none;
+  max-height: min(85dvh, 42.5rem);
+  margin: auto auto 0;
+  overflow-y: auto;
+  border-radius: 1.5rem 1.5rem 0 0;
+  background: var(--card);
+  color: var(--ink);
+}
+
+.explain-sheet::backdrop {
+  background: rgba(5, 8, 16, 0.55);
+}
+
+/* ── Short phones (SE, mini) ───────────────────────────────────────────── */
+@media (orientation: portrait) and (max-height: 820px) {
   .phone-shell {
-    max-width: none;
-    width: 100%;
-    left: 0;
-    right: 0;
-    margin-inline: 0;
-    min-height: var(--app-height, 100dvh);
+    row-gap: 0.375rem;
   }
 
-  .phone-shell > main.panels {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
+  .area-header {
+    min-height: 2.5rem;
   }
 
-  .phone-shell[data-editing] > main.panels {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
-  }
-}
-
-/* Short phone landscape: never inherit tablet shell sizing */
-@media (orientation: landscape) and (max-height: 500px) {
-  .phone-shell {
-    max-width: none !important;
-    width: 100% !important;
-    margin-inline: 0 !important;
+  .area-answer {
+    padding-block: 0.375rem 0.5rem;
   }
 
-  .ipad-formula-strip {
-    display: none !important;
-  }
-}
-
-/*
-  iPad / tablet only — require BOTH width and height so iPhone landscape
-  (e.g. 844×390) does not pick up the tablet shell or formula strip.
-*/
-@media (min-width: 700px) and (min-height: 500px) {
-  .ipad-formula-strip {
-    display: block;
-    max-height: 36vh;
+  .answer-top {
+    min-height: 4.5rem;
   }
 
-  .phone-shell .formulas-nav-btn {
+  .answer-number {
+    font-size: 3.75rem;
+  }
+
+  .area-people {
+    gap: 0.25rem;
+  }
+
+  .details-table th,
+  .details-table td {
+    padding-block: 0.1875rem;
+  }
+
+  .action-button {
+    min-height: 2.875rem;
+  }
+
+  .action-note {
     display: none;
   }
+}
 
+/* ── Sideways, phone or iPad: answer and values left, panel right ──────── */
+@media (orientation: landscape) and (max-height: 500px),
+  (orientation: landscape) and (min-width: 1000px) {
   .phone-shell {
-    left: 0;
-    right: 0;
-    margin-inline: auto;
-    max-width: 38rem;
-    width: 38rem;
-    height: var(--app-height, 100dvh);
-    max-height: var(--app-height, 100dvh);
-    border-left: 1px solid rgba(1, 23, 82, 0.12);
-    border-right: 1px solid rgba(1, 23, 82, 0.12);
-    box-shadow: 0 0 48px rgba(1, 23, 82, 0.08);
+    max-width: 62rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: "header panel" "answer panel" "people panel";
+    column-gap: 1rem;
+  }
+
+  .area-panel {
+    padding-top: 0.375rem;
+  }
+
+  .area-details {
+    padding-top: 0.75rem;
+  }
+
+  .details-actions {
+    margin-top: 0.75rem;
+  }
+
+  .details-table {
+    font-size: 0.9375rem;
   }
 }
 
-/* iPad landscape: wider centered column */
-@media (min-width: 700px) and (min-height: 500px) and (orientation: landscape) {
+/* A phone on its side has very little height to spend. */
+@media (orientation: landscape) and (max-height: 500px) {
   .phone-shell {
-    max-width: min(60rem, calc(100% - 1.5rem));
-    width: min(60rem, calc(100% - 1.5rem));
-    margin-inline: auto;
-    left: 0;
-    right: 0;
+    row-gap: 0.25rem;
   }
 
-  .phone-shell > main.panels {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr);
+  .area-header {
+    min-height: 2.5rem;
   }
 
-  /*
-    Keep Ht/Wt stacked at content height (not 1fr/1fr stretch). Side-by-side
-    metric columns are too narrow once Recipient|Donor share the row, and
-    stretched 1fr rows leave tall empty white cards.
-  */
-  .panel-metrics {
-    flex: 0 1 auto;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    align-content: start;
+  .icon-button {
+    height: 2.5rem;
   }
 
-  .panel-row-ht,
-  .panel-row-wt {
-    justify-content: flex-start;
+  .area-answer {
+    padding-block: 0.125rem 0.375rem;
   }
 
-  .ipad-formula-strip {
-    max-height: 32vh;
+  .answer-top {
+    min-height: 3.375rem;
+  }
+
+  .answer-number {
+    font-size: 3rem;
+  }
+
+  .scale {
+    margin-top: 0.3125rem;
+  }
+
+  .scale-labels {
+    margin-top: 0.3125rem;
+  }
+
+  .area-people {
+    gap: 0;
+  }
+
+  .cell {
+    padding-block: 0;
+  }
+
+  .pad-title {
+    font-size: 0.9375rem;
+  }
+
+  .unit-choice {
+    min-width: 2.25rem;
+    padding: 0.375rem 0.4375rem;
+    font-size: 0.875rem;
+  }
+
+  .details-table {
+    font-size: 0.875rem;
   }
 }
 
-/*
-  Wide iPad landscape: calculator left, formulas right —
-  both pages visible together.
-*/
-@media (min-width: 1100px) and (min-height: 500px) and (orientation: landscape) {
-  .phone-shell {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(17rem, 22rem);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    align-content: stretch;
-    max-width: min(72rem, calc(100% - 1.5rem));
-    width: min(72rem, calc(100% - 1.5rem));
-  }
-
-  .phone-shell > header.phone-header {
-    grid-column: 1 / -1;
-    grid-row: 1;
-  }
-
-  .phone-shell > main.panels {
-    grid-column: 1;
-    grid-row: 2;
-    min-height: 0;
-  }
-
-  .phone-shell > footer {
-    grid-column: 1;
-    grid-row: 3;
-  }
-
-  .phone-shell > .ipad-formula-strip {
-    display: block;
-    grid-column: 2;
-    grid-row: 2 / 4;
-    max-height: none;
-    height: 100%;
-    min-height: 0;
-    border-t: 0;
-    border-left: 1px solid rgba(1, 23, 82, 0.1);
-    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
-  }
-
-  .phone-shell > main:not(.panels) {
-    grid-column: 1 / -1;
-    grid-row: 2 / 4;
-  }
+/* ── Shared picture: one phone-width card on every device ──────────────── */
+.phone-shell[data-sharing] {
+  position: static;
+  width: 24.375rem;
+  max-width: none;
+  height: auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto;
+  grid-template-areas: "header" "answer" "people" "panel";
+  gap: 0.625rem;
+  padding: 0.75rem;
 }
 
-/* Native iOS purchase gate only — the browser PWA never mounts this UI. */
+.phone-shell[data-sharing] .area-details {
+  overflow: visible;
+  padding-top: 0;
+}
+
+.phone-shell[data-sharing] .term {
+  text-decoration-line: none;
+}
+
+/* ── Native iOS purchase gate only: the browser version never shows this ── */
 .purchase-screen {
   position: fixed;
   inset: 0;
@@ -461,7 +792,7 @@ input[type="number"] {
   justify-content: center;
   padding: 1rem;
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
-  background: rgba(28, 25, 23, 0.42);
+  background: rgba(5, 8, 16, 0.55);
 }
 
 .purchase-card {
@@ -469,9 +800,9 @@ input[type="number"] {
   max-height: min(92dvh, 40rem);
   overflow-y: auto;
   border-radius: 1.25rem;
-  background: #f3efe6;
+  background: var(--card);
+  color: var(--ink);
   padding: 1.25rem 1.15rem 1.35rem;
-  box-shadow: 0 18px 40px rgba(28, 25, 23, 0.18);
 }
 
 .purchase-primary,
@@ -483,38 +814,21 @@ input[type="number"] {
   margin-top: 0.7rem;
   border-radius: 0.85rem;
   padding: 0.8rem 1rem;
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-weight: 700;
 }
 
 .purchase-primary {
-  border: 0;
-  background: #011752;
-  color: white;
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.purchase-secondary {
+  background: var(--key);
+  color: var(--ink);
 }
 
 .purchase-primary:disabled,
 .purchase-secondary:disabled {
   opacity: 0.6;
-}
-
-.purchase-secondary {
-  border: 1px solid #d6d3d1;
-  background: white;
-  color: #1c1917;
-}
-
-.purchase-countdown {
-  position: fixed;
-  top: max(0.4rem, env(safe-area-inset-top));
-  left: 50%;
-  z-index: 40;
-  transform: translateX(-50%);
-  border-radius: 999px;
-  background: rgba(1, 23, 82, 0.92);
-  color: white;
-  padding: 0.28rem 0.7rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  pointer-events: none;
 }

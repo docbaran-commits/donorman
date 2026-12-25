@@ -9,6 +9,15 @@ workflows:
     max_build_duration: 120
     instance_type: mac_mini_m2
 
+    # Pushing a tag such as testflight-2026-12-25-1 builds that exact commit from
+    # any branch and sends it to TestFlight. Ordinary pushes never start a build.
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: "testflight-*"
+          include: true
+
     # Exact reference name from Codemagic → Team settings →
     # Integrations → Developer Portal → Manage keys (use the copy button).
     # Change this string if your key is saved under a different name.
@@ -32,6 +41,10 @@ workflows:
       - name: Install npm dependencies
         script: |
           npm ci
+
+      - name: Check the PHM formulas and entry rules
+        script: |
+          npm test
 
       - name: Build web assets for Capacitor (no GitHub Pages basePath)
         script: |

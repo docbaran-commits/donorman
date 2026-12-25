@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { createContext, useEffect, useRef, useState, type ReactNode } from "react"
 
 import { PURCHASE_CONFIG } from "@/lib/purchases/config"
 import {
@@ -16,6 +16,12 @@ import { formatTrialCountdown } from "@/lib/purchases/entitlement"
 import type { EntitlementSnapshot, StoreProduct } from "@/lib/purchases/types"
 
 type GateMode = "loading" | "open" | "start-trial" | "locked"
+
+/**
+ * Days left in the trial, shown by the calculator under its title. It used to
+ * float over the top of the screen, where it covered the PHM ratio.
+ */
+export const TrialCountdownContext = createContext<string | null>(null)
 
 export function PurchaseGate({ children }: { children: ReactNode }) {
   const [native, setNative] = useState(false)
@@ -138,33 +144,29 @@ export function PurchaseGate({ children }: { children: ReactNode }) {
     <>
       {/* Keep the calculator mounted so entered values survive trial expiry. */}
       <div aria-hidden={mode === "start-trial" || mode === "locked" ? true : undefined}>
-        {children}
+        <TrialCountdownContext.Provider value={mode === "open" ? countdown : null}>
+          {children}
+        </TrialCountdownContext.Provider>
       </div>
-
-      {mode === "open" && countdown && (
-        <div className="purchase-countdown" role="status">
-          {countdown}
-        </div>
-      )}
 
       {(mode === "loading" || mode === "start-trial" || mode === "locked") && (
         <div className="purchase-screen" role="dialog" aria-modal="true" aria-labelledby="purchase-title">
           <div className="purchase-card">
-            <p className="font-heading text-[1.6rem] text-stone-900">DonorMan</p>
+            <p className="font-heading text-[1.6rem] text-ink">DonorMan</p>
             {mode === "loading" ? (
-              <p className="mt-3 text-stone-600">Checking purchase status…</p>
+              <p className="mt-3 text-muted">Checking purchase status…</p>
             ) : (
               <>
-                <h1 id="purchase-title" className="mt-2 text-[1.25rem] font-bold text-stone-900">
+                <h1 id="purchase-title" className="mt-2 text-[1.25rem] font-bold text-ink">
                   {mode === "locked" ? "Trial ended" : "Start your free trial"}
                 </h1>
-                <p className="mt-3 text-[0.95rem] leading-relaxed text-stone-700">
+                <p className="mt-3 text-[0.95rem] leading-relaxed text-ink">
                   DonorMan is a free download with a {PURCHASE_CONFIG.trialDurationDays}-day free
                   trial. During the trial the calculator is fully functional. When the trial ends,
                   new calculations require a one-time purchase. There is no subscription and no
                   automatic charge.
                 </p>
-                <ul className="mt-3 list-disc space-y-1 pl-5 text-[0.9rem] text-stone-700">
+                <ul className="mt-3 list-disc space-y-1 pl-5 text-[0.9rem] text-ink">
                   <li>
                     Trial: {trial?.displayName || PURCHASE_CONFIG.trialDisplayName}
                     {trial?.displayPrice ? ` — ${trial.displayPrice}` : " — free"}
@@ -205,12 +207,12 @@ export function PurchaseGate({ children }: { children: ReactNode }) {
                   Restore Purchases
                 </button>
                 {notice && (
-                  <p className="mt-3 text-[0.85rem] font-semibold text-stone-700" role="status">
+                  <p className="mt-3 text-[0.85rem] font-semibold text-ink" role="status">
                     {notice}
                   </p>
                 )}
                 {entitlement?.message && !notice && (
-                  <p className="mt-3 text-[0.85rem] text-stone-600">{entitlement.message}</p>
+                  <p className="mt-3 text-[0.85rem] text-muted">{entitlement.message}</p>
                 )}
               </>
             )}

@@ -21,12 +21,6 @@ const fraunces = Fraunces({
   weight: "700",
 })
 
-const themeBoot = `
-try {
-  document.documentElement.classList.remove("dark");
-} catch (e) {}
-`
-
 const viewportBoot = `
 try {
   var baselineH = 0;
@@ -40,7 +34,7 @@ try {
       baselineO = o;
       baselineH = h;
     } else if (!document.querySelector(".phone-shell[data-editing]")) {
-      // Full layout baseline; focus-mode sizing is handled by ViewportHeight.
+      // Hold still while the phone keyboard is open for a label.
       baselineH = h;
     }
     if (!document.querySelector(".phone-shell[data-editing]")) {
@@ -79,11 +73,14 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  colorScheme: "light",
+  colorScheme: "light dark",
   // Overlay the keyboard instead of resizing the layout — paired with
   // ViewportHeight freezing --app-height while an input is focused.
   interactiveWidget: "overlays-content",
-  themeColor: "#f3efe6",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f3efe6" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0f1d" },
+  ],
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -93,10 +90,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${plexSans.variable} ${fraunces.variable} h-full antialiased`}
     >
-      <body className="min-h-dvh text-[16px] leading-snug tracking-[0.01em]">
-        <Script id="theme-boot" strategy="beforeInteractive">
-          {themeBoot}
-        </Script>
+      <body className="min-h-dvh text-base leading-snug tracking-[0.01em]">
         <Script id="viewport-boot" strategy="beforeInteractive">
           {viewportBoot}
         </Script>

@@ -35,7 +35,7 @@ WHAT YOU SEE
 • Percent difference vs the recipient (UNOS online calculator convention)
 • Caution when PHM is undersized (< 0.86) or oversized (> 1.2)
 
-Built for the phone: large controls, side-by-side panels in landscape, and a compact results strip that stays out of the way while you adjust values.
+Built for the middle of the night: the answer stays at the top in large type, a big built-in keypad walks you through eight values, and dark mode is easy on the eyes. Tap any label to see what it means.
 
 Formulas follow the adult MESA-based equations used by common UNOS / ISHLT PHM calculators.
 
@@ -59,7 +59,8 @@ Initial release of DonorMan for iPhone and iPad.
 • Predicted heart mass matching for donor and recipient
 • BMI and DuBois BSA for each person
 • Undersize / oversize caution bands
-• Portrait equal panels and landscape side-by-side layout
+• Guided entry with a built-in keypad, in light or dark mode
+• Compare up to three donors
 ```
 
 ## Support & URLs
@@ -100,12 +101,14 @@ No login. No account. No network calls for calculation—values are computed on 
 
 The iOS app is a free download with a 30-day trial started by the free non-consumable “30-day Trial” (com.docbaran.donorman.trial30). Permanent access is the non-consumable com.docbaran.donorman.unlock. There is no subscription. Use Restore Purchases on the trial or unlock screen. Trial timing uses the StoreKit original purchase date.
 
-To try the app: start the trial, then adjust recipient and donor height/weight with the sliders or number fields, and watch the PHM ratio and caution label update in the header. Landscape shows recipient and donor side by side.
+To try the app: start the trial, then follow the prompts to enter sex, age, height and weight, first for the recipient and then for the donor. The PHM ratio and its verdict appear at the top when the last value is entered. Tap any value to change it.
 
-Defaults are male recipient / female donor at 5′7″ and 70 kg (mild undersize caution from sex difference). Increase donor weight to move into the 0.86–1.2 band.
+Example: recipient male, 55, 5′7″, 70 kg; donor female, 40, 5′7″, 70 kg gives 0.85, Undersized. Change the donor weight to 80 kg and it reads 0.92, Acceptable size.
 ```
 
 ## Screenshots to upload
+
+> The files below show the earlier slider design. Replace them with the current screens before submitting to the App Store. TestFlight does not need screenshots.
 
 Upload from `screenshots/` in this folder. Match the **Connect tab name**, not the old inch labels.
 

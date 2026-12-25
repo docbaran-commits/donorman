@@ -2,15 +2,18 @@
 
 Phone-first predicted heart mass (PHM) matching for heart transplant sizing.
 
-Enter **recipient** and **donor** sex, age, height, and weight. Height and weight units are independent — for example feet/inches with kilograms, or centimeters with pounds.
+Enter **recipient** and **donor** sex, age, height, and weight on the built-in keypad. Each value moves on to the next by itself, and the answer stays on screen the whole time. Height and weight units are independent — for example feet/inches with kilograms, or centimeters with pounds.
 
 ## What it shows
 
-- Predicted heart mass (LV + RV) for each person
-- BMI and body surface area (DuBois) for each person
-- Donor ÷ recipient PHM ratio and BSA ratio
+- The answer first: donor ÷ recipient PHM ratio, with the verdict in words
 - Percent difference vs recipient (UNOS online calculator convention)
-- Caution labels when PHM is undersized (&lt; 0.86) or oversized (&gt; 1.2)
+- Caution when PHM is undersized (&lt; 0.86), severely undersized (&lt; 0.75) or oversized (&gt; 1.2)
+- Predicted heart mass (LV + RV), BMI and body surface area (DuBois) for each person
+- Donor ÷ recipient body weight
+- Up to three donors and three recipients side by side
+
+Nothing is pre-filled, out-of-range numbers are refused rather than adjusted, and any label with a dotted line explains itself when tapped. Colors follow the device’s light or dark setting.
 
 Formulas follow the adult MESA-based equations used by UNOS / ISHLT PHM calculators.
 
@@ -53,7 +56,18 @@ DonorMan’s native shell is a Capacitor iOS app (`ios/`) with bundle ID **`com.
 5. **Edit `codemagic.yaml`**
    - Set `APP_STORE_APPLE_ID` to your app’s numeric Apple ID.
    - If your Developer Portal key name is not `Codemagic`, change `integrations.app_store_connect`.
-6. **Add the GitHub repo in Codemagic** and run workflow **DonorMan → TestFlight**.
+6. **Add the GitHub repo in Codemagic**, then in that app’s settings create the **webhook** so that tags can start builds.
+
+### Send a build to TestFlight
+
+Push a tag that starts with `testflight-` on the commit you want, on any branch:
+
+```bash
+git tag testflight-2026-12-25-1
+git push origin testflight-2026-12-25-1
+```
+
+Codemagic runs the tests, builds that commit, picks the next build number, and uploads it. Ordinary pushes never start a build. The workflow **DonorMan → TestFlight** can also be started by hand in Codemagic.
 
 After a green build, the IPA appears in App Store Connect → TestFlight (processing can take a few minutes).
 

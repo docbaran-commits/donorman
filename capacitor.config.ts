@@ -4,12 +4,10 @@ const config: CapacitorConfig = {
   appId: 'com.docbaran.donorman',
   appName: 'DonorMan',
   webDir: 'out',
-  // Phone-first shell: same density on iPhone, iPad Split View, and foldable-open.
-  // The web UI caps itself (~430px) and pins to the leading half on wide canvases.
+  // The web UI lays itself out for every window: phone, sideways, iPad, Split View.
   ios: {
     contentInset: 'automatic',
-    // App shell manages its own overflow. Native WKWebView scrolling steals
-    // range-slider drag gestures in TestFlight / Capacitor.
+    // The calculator is one fixed screen. The guide scrolls inside the page.
     scrollEnabled: false,
   },
 };
