@@ -35,6 +35,7 @@ import {
   sameWho,
   slotsOf,
   type Asked,
+  type Doubt,
   type Heard,
   type People,
   type Who,
@@ -54,6 +55,8 @@ export type Talk = {
   told: string[]
   /** Values nobody knows, which are not asked for again. */
   unknown: string[]
+  /** Something was said that has not been checked yet, so there is no PHM yet. */
+  unchecked: boolean
   /** Who the last answer was about, so "and Bill?" keeps the donor. */
   about: { recipient: Who | null; donor: Who | null }
   turns: number
@@ -65,6 +68,8 @@ export type Reply = {
   say: string
   /** False when it is time to rest until someone taps the microphone. */
   listen: boolean
+  /** Nothing was understood. It may not even have been meant for DonorMan. */
+  missed?: true
 }
 
 const NOBODY = { recipient: null, donor: null }
@@ -80,6 +85,7 @@ export function openTalk(board: Board): Reply {
     question: OPENING,
     told: [],
     unknown: [],
+    unchecked: false,
     about: NOBODY,
     turns: 0,
     undo: null,
@@ -87,12 +93,44 @@ export function openTalk(board: Board): Reply {
   if (everyone(talk.people).length === 0) return { talk, say: OPENING, listen: true }
   // Typed values were entered by hand, so they are not read back.
   const known = { ...talk, told: everyone(talk.people).flatMap((who) => keysOf(talk.people, who)) }
-  const next = step(known)
-  if (next.talk.stage === "ask") return next
-  return { talk: { ...known, stage: "result", question: ASK_ANYTHING }, say: "", listen: true }
+  return isComplete(known) ? quietly(known) : step(known)
 }
 
 const ASK_ANYTHING = "Ask for any pair, or add someone."
+
+/**
+ * Back to talking after something was typed or tapped. Whatever was typed is not
+ * read back, and settles any question about it.
+ */
+export function resume(talk: Talk, board: Board): Reply {
+  const before = talk.people
+  const after: People = { ...before, board }
+  const typed = (who: Who, field: Field) => keyOf(before, who, field) !== keyOf(after, who, field)
+  const people: People = {
+    ...after,
+    doubts: before.doubts.filter(({ who, ...doubt }) => !fieldsOf(doubt).some((field) => typed(who, field))),
+  }
+  const typedKeys = everyone(people).flatMap((who) =>
+    FIELDS.filter((field) => typed(who, field)).map((field) => keyOf(people, who, field))
+  )
+  // An "undo" from before the typing would lose what was typed.
+  const next: Talk = {
+    ...talk,
+    people,
+    told: [...talk.told, ...typedKeys],
+    undo: typedKeys.length > 0 ? null : talk.undo,
+  }
+  return isComplete(next) && !next.unchecked ? quietly(next) : step(next)
+}
+
+const isComplete = (talk: Talk) => nextQuestion(talk) === null && resultsOf(talk.people).length > 0
+
+/** Straight to the results, which are on the screen, without a word. */
+const quietly = (talk: Talk): Reply => ({
+  talk: { ...talk, stage: "result", asked: null, question: ASK_ANYTHING },
+  say: "",
+  listen: true,
+})
 
 /* ── Answering ─────────────────────────────────────────────────────────── */
 
@@ -113,6 +151,7 @@ export function answer(talk: Talk, text: string): Reply {
     ...talk,
     people: heard.people,
     stage: "ask",
+    unchecked: true,
     told: [...talk.told, ...movedKeys(talk, heard.people)],
     turns: talk.turns + 1,
     undo: talk,
@@ -231,17 +270,20 @@ function step(talk: Talk, before = ""): Reply {
 
 const unknownKey = (who: Who, field: Field) => `${who.role ?? "?"}${who.slot}:${field}`
 
+type About = Doubt extends infer D ? (D extends Doubt ? Omit<D, "who"> : never) : never
+
+/** What a doubt is about. */
+function fieldsOf(doubt: About): Field[] {
+  if (doubt.about === "number") return doubt.fields
+  if (doubt.about === "range") return [doubt.field]
+  return [doubt.about === "unit" ? "weight" : "height"]
+}
+
 /** Doubts first, then who is who, then gaps, then people still to come. */
 function nextQuestion({ people, unknown }: Talk): Asked {
   const { doubts, focus } = people
   const doubt = doubts.find(({ who }) => sameWho(who, focus)) ?? doubts[0]
-  if (doubt) {
-    const fields: Field[] =
-      doubt.about === "number"
-        ? doubt.fields
-        : [doubt.about === "unit" ? "weight" : doubt.about === "feet" ? "height" : doubt.field]
-    return { who: doubt.who, fields, doubt }
-  }
+  if (doubt) return { who: doubt.who, fields: fieldsOf(doubt), doubt }
   const loose = people.loose.findIndex((person) => person !== null)
   if (loose >= 0) return { who: { role: null, slot: loose }, fields: [] }
 
@@ -298,6 +340,7 @@ function giveResults(talk: Talk, everything = false): Reply {
     ...talk,
     people: current ? people : show(people, first),
     stage: "result",
+    unchecked: false,
     asked: null,
     question: ASK_ANYTHING,
     about: NOBODY,
@@ -334,7 +377,7 @@ function answerQuestion(talk: Talk, heard: Heard, text: string): Reply {
     if (/\b(not|no|wrong|incorrect|change)\b/i.test(text)) return obey(talk, "no", text)
     if (/^\W*(yes|yeah|yep|correct|right|everything)\b/i.test(text)) return giveResults(talk)
   }
-  if (!wantsResult) return again("Sorry, I didn’t get that.")
+  if (!wantsResult) return { ...again("Sorry, I didn’t get that."), missed: true }
   if (talk.stage === "ask") {
     // Not ready yet: ask for what is missing about the people they named.
     const gap = named.find((who) => missingFields(personAt(people, who)).length > 0)
@@ -414,7 +457,7 @@ const COMMANDS: [Command, RegExp][] = [
 ]
 
 /** Recognized only when it is all that was said, so a case is never mistaken for one. */
-function commandIn(text: string, talk: Talk): Command | null {
+export function commandIn(text: string, talk: Talk): Command | null {
   const plain = text
     .toLowerCase()
     .replace(/’/g, "'")
@@ -534,7 +577,8 @@ function swap(talk: Talk): Reply {
     focus: people.focus && flip(people.focus),
   }
   // Everything is read again, because every value now belongs to someone else.
-  return step({ ...talk, people: turned, told: [], unknown: [], about: NOBODY, undo: talk }, "Okay, swapped.")
+  const next: Talk = { ...talk, people: turned, told: [], unknown: [], about: NOBODY, undo: talk }
+  return step({ ...next, unchecked: true }, "Okay, swapped.")
 }
 
 const flip = ({ role, slot }: Who): Who => ({
@@ -549,6 +593,28 @@ function remove(talk: Talk, text: string): Reply {
   }
   const names = joinWords(named.map((who) => nameOf(talk.people, who)))
   const people = named.reduce(removePerson, talk.people)
-  const next: Talk = { ...talk, people, about: NOBODY, undo: talk }
+  const next: Talk = { ...talk, people, about: NOBODY, unchecked: true, undo: talk }
   return step(next, `Okay, I removed ${names}.`)
+}
+
+/* ── Tapping an answer ─────────────────────────────────────────────────── */
+
+/** Questions with only a few possible answers can be answered with a tap as well. */
+export function choicesFor({ people, stage, asked }: Talk): string[] {
+  if (stage === "result") return []
+  if (stage === "check") return ["Yes"]
+  if (people.waiting) return people.waiting.among.map((who) => capital(nameOf(people, who)))
+  if (!asked) return []
+  const { who, fields, doubt } = asked
+  if (doubt?.about === "unit") return [`${doubt.amount} pounds`, `${doubt.amount} kilos`]
+  if (doubt?.about === "feet") {
+    return [`${Math.floor(doubt.digits / 10)} foot ${doubt.digits % 10}`, `${doubt.digits} inches`]
+  }
+  if (doubt?.about === "number") return doubt.fields.map(capital)
+  if (who.role === null) return ["Donor", "Recipient"]
+  if (fields.length === 1 && fields[0] === "sex") {
+    const { ageYears } = personAt(people, who)
+    return ageYears !== null && ageYears < 18 ? ["Girl", "Boy"] : ["Woman", "Man"]
+  }
+  return []
 }

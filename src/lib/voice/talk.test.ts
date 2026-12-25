@@ -23,7 +23,7 @@ import {
   type Dice,
   type Truth,
 } from "./spoken-cases.ts"
-import { answer, openTalk, type Talk } from "./talk.ts"
+import { answer, choicesFor, openTalk, resume, type Talk } from "./talk.ts"
 import { personAt } from "./understand.ts"
 
 /** Runs a conversation: what the person says, then what DonorMan must reply. */
@@ -332,10 +332,94 @@ describe("starting from what was typed", () => {
     assert.equal(openTalk(board).say, "What are the donor’s age, height and weight?")
   })
 
+  it("reads back only what was said, and checks before giving the PHM", () => {
+    let board = boardReducer(createBoard(), { type: "begin", first: "donor" })
+    board = boardReducer(board, { type: "sex", sex: "female" })
+    converse(
+      [
+        ["40, 5'7, 70 kilos", "Thank you. 40 years old, 5 foot 7, 70 kilos. Now tell me about the recipient."],
+        ["52 male 5'10 90 kilos", "Got it. 52-year-old man, 5 foot 10, 90 kilos. Is everything right?"],
+      ],
+      openTalk(board).talk
+    )
+  })
+
   it("just listens when everything is already there", () => {
     const { board } = after(PAIR).people
     const reply = openTalk(board)
     assert.deepEqual([reply.say, reply.listen, reply.talk.stage], ["", true, "result"])
     assert.equal(answer(reply.talk, "what's the PHM?").say, "The PHM ratio is 0.72, severely undersized.")
+  })
+})
+
+describe("typing in the middle of a conversation", () => {
+  const typeWeight = (talk: Talk, digits: string) => {
+    let board = boardReducer(talk.people.board, { type: "activate", cell: { role: "recipient", field: "weight" } })
+    for (const digit of digits) board = boardReducer(board, { type: "digit", digit })
+    return boardReducer(board, { type: "activate", cell: null })
+  }
+
+  it("still checks what was said before giving the PHM", () => {
+    const talk = after("Donor 40 female 5'7 70 kilos, recipient 52 male 5'10")
+    const reply = resume(talk, typeWeight(talk, "90"))
+    assert.deepEqual([reply.say, reply.talk.stage], ["Is everything right?", "check"])
+  })
+
+  it("settles a question about a value that was typed", () => {
+    const talk = after("Donor 40 female 5'7 70 kilos, recipient 52 male 5'10 200 kilos")
+    assert.equal(talk.asked?.doubt?.about, "unit")
+    const reply = resume(talk, typeWeight(talk, "91"))
+    assert.deepEqual([reply.say, reply.talk.stage], ["Is everything right?", "check"])
+  })
+
+  it("does not check a case that was only typed, or was checked before", () => {
+    const { board } = after(PAIR).people
+    assert.equal(resume(openTalk(createBoard()).talk, board).talk.stage, "result")
+    const checked = after(PAIR, "yes")
+    const typed = resume(checked, typeWeight(checked, "80"))
+    assert.deepEqual([typed.say, typed.talk.stage], ["", "result"])
+    assert.equal(answer(typed.talk, "what's the PHM?").say, "The PHM ratio is 0.77, undersized.")
+  })
+})
+
+describe("answers to tap", () => {
+  const cases: [string, string[], string[]][] = [
+    ["Donor 40 5'7 70 kilos", ["Woman", "Man"], ["female", "male"]],
+    ["Donor 12 years old 5'2 40 kilos", ["Girl", "Boy"], ["female", "male"]],
+  ]
+  for (const [said, choices, sexes] of cases) {
+    it(`offers ${choices.join(" or ")}`, () => {
+      const talk = after(said)
+      assert.deepEqual(choicesFor(talk), choices)
+      choices.forEach((choice, i) => {
+        assert.equal(answer(talk, choice).talk.people.board.donor.slots[0].sex, sexes[i])
+      })
+    })
+  }
+
+  it("offers the two units, and both ways to read a height", () => {
+    const heavy = after("Donor 40 female 5'7 200 kilos")
+    assert.deepEqual(choicesFor(heavy), ["200 pounds", "200 kilos"])
+    const [pounds, kilos] = choicesFor(heavy).map((choice) => answer(heavy, choice).talk.people.board.donor.slots[0])
+    assert.deepEqual([pounds.weightUnit, kilos.weightUnit, kilos.weightKg], ["lb", "kg", 200])
+  })
+
+  it("offers donor or recipient, and whoever could be meant", () => {
+    const john = after("John is a 52-year-old male, 5'10\", 90 kilos")
+    assert.deepEqual(choicesFor(john), ["Donor", "Recipient"])
+    assert.deepEqual(usedSlots(answer(john, "Recipient").talk.people.board, "recipient"), [0])
+    const both = after(PAIR, "no, 41")
+    assert.deepEqual(choicesFor(both), ["The donor", "The recipient"])
+    const number = answer(both, "The donor").talk
+    assert.deepEqual(choicesFor(number), ["Age", "Weight"])
+    assert.equal(answer(number, "Age").talk.people.board.donor.slots[0].ageYears, 41)
+    // 41 pounds is impossible at this height, so it can only be kilos.
+    assert.equal(answer(number, "Weight").talk.people.board.donor.slots[0].weightKg, 41)
+  })
+
+  it("offers yes at the check, and nothing for open questions", () => {
+    assert.deepEqual(choicesFor(after(PAIR)), ["Yes"])
+    assert.deepEqual(choicesFor(after(PAIR, "yes")), [])
+    assert.deepEqual(choicesFor(after("the donor is a 40 year old woman")), [])
   })
 })
