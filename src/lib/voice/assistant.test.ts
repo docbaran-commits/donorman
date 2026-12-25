@@ -243,6 +243,32 @@ describe("the microphone button", () => {
     assert.equal(assistant.getSession().talk?.question, "What are the donor’s height and weight?")
   })
 
+  it("keeps half a sentence when a call comes in, and still reads it back", async () => {
+    const { log, hears, assistant, board } = await begin()
+    await hears("the donor is 40 female 5 foot 7")
+    void assistant.pause()
+    await settle()
+    void assistant.tap(board())
+    await settle()
+    assert.equal(log[log.length - 1], "How much does the donor weigh?")
+    await hears("70 kilos")
+    await wait(1500)
+    await hears("recipient 52 male 5'10 90 kilos")
+    await wait(3000)
+    assert.equal(
+      log[log.length - 1],
+      "Thank you. 52-year-old man, 5 foot 10, 90 kilos. The donor: 40-year-old woman, 5 foot 7. Is everything right?"
+    )
+  })
+
+  it("begins at the beginning when a call came in before anything was said", async () => {
+    const { log, assistant, board } = await begin()
+    await assistant.pause()
+    void assistant.tap(board())
+    await settle()
+    assert.deepEqual([log[0], log[2]], [log[0], log[0]])
+  })
+
   it("comes back to a conversation that was cleared by mistake", async () => {
     const { log, hears, assistant, board } = await begin()
     await hears(PAIR)

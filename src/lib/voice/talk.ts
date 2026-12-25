@@ -124,6 +124,10 @@ export function resume(talk: Talk, board: Board): Reply {
     told: [...talk.told, ...typedKeys],
     undo: typedKeys.length > 0 ? null : talk.undo,
   }
+  const { expected } = people
+  if (everyone(people).length === 0 && expected.donor + expected.recipient === 0) {
+    return { talk: { ...next, stage: "ask", asked: null, question: OPENING }, say: OPENING, listen: true }
+  }
   return isComplete(next) && !next.unchecked ? quietly(next) : step(next)
 }
 

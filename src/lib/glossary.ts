@@ -116,7 +116,7 @@ export const TERMS: Record<TermId, Term> = {
     id: "compare",
     title: "Several donors or recipients",
     plain:
-      "There is room for three of each. Tap “+ Donor” or “+ Recipient” to add one. The table shows the PHM ratio of every pair: tap a square to see that pair at the top. You can also swipe from one person to the next, or tap A, B or C.",
+      "There is room for three of each. Tap “+ Donor” or “+ Recipient” to add one. The table shows the PHM ratio of every pair: tap a square to see that pair at the top. You can also swipe from one person to the next, or tap A, B or C.",
   },
   label: {
     id: "label",

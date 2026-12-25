@@ -113,7 +113,7 @@ export function connectVoice(): () => void {
     }),
     plugin.addListener("level", ({ decibels }) => ears?.level(decibels)),
     plugin.addListener("progress", ({ done }) => onProgress?.(done)),
-    plugin.addListener("interrupted", () => void assistant.rest()),
+    plugin.addListener("interrupted", () => void assistant.pause()),
   ]
   return () => {
     void assistant.rest()

@@ -193,10 +193,14 @@ export class Assistant {
     if (talk && talk.people.board !== board) this.set({ talk: resume(talk, board).talk })
   }
 
-  /** Someone is about to type: keep what has been said so far, and stop. */
+  /** Someone is about to type, or a call comes in: keep what has been said so far, and stop. */
   async pause() {
     const { talk, words, phase } = this.session
-    if (talk && phase === "listening" && words !== "") this.take(answer(talk, words))
+    if (talk && phase === "listening" && words !== "") {
+      const reply = answer(talk, words)
+      // Nobody heard it being read back, so that still has to happen.
+      this.take({ ...reply, talk: { ...reply.talk, told: talk.told } })
+    }
     await this.rest()
   }
 
