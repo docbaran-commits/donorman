@@ -151,6 +151,16 @@ export function GuideContent({ onPrivacy }: { onPrivacy: () => void }) {
         DonorMan estimates how big each heart should be, then compares the two. On the
         calculator, tap any label with a dotted line to see what it means.
       </p>
+      {/* The phone opens it in the browser, so the case on the calculator stays as it is. */}
+      <a
+        href="https://baransoftware.app"
+        target="_blank"
+        rel="noreferrer"
+        className="flex min-h-12 flex-wrap items-center justify-between gap-x-3 rounded-2xl bg-(--recipient-soft) px-4 py-2 text-[0.9375rem] text-recipient"
+      >
+        <span>More from Baran Software</span>
+        <strong>baransoftware.app</strong>
+      </a>
       {GUIDE_SECTIONS.map((section) => (
         <section key={section.title} className="space-y-3">
           <h2 className="text-[1.15rem] font-bold">{section.title}</h2>
