@@ -13,7 +13,7 @@ To look at the screens, run `npm run dev` and open `/?license=welcome`. The choi
 `ios/App/AppTests/LicensingTests.swift` checks the Swift side with `Products.storekit`.
 
 - In Xcode, choose a simulator and press Command-U, or
-- push a tag such as `licensing-check-1`, which runs them on Codemagic. This uses build minutes, so ask the owner first.
+- push a tag such as `licensing-check-1`, which runs them on Codemagic. This uses build minutes, so ask the owner first. It uses Xcode 26.2 on purpose: with 27.2 the first purchase never returned, and developers report the same from 26.3 on.
 
 By hand in Xcode: **Debug → StoreKit → Manage Transactions** refunds or approves. For a trial that lasts two minutes, edit the App scheme, switch on `LICENSING_TRIAL_SECONDS` and set it to `120`. Release builds ignore it.
 

@@ -8,7 +8,7 @@ workflows:
   # signing and uploads nothing. Only a tag such as licensing-check-1 starts it.
   licensing-check:
     name: DonorMan licensing on a simulator
-    max_build_duration: 30
+    max_build_duration: 20
     instance_type: mac_mini_m2
     triggering:
       events:
@@ -18,7 +18,9 @@ workflows:
           include: true
     environment:
       node: 22
-      xcode: latest
+      # From Xcode 26.3 on, developers report that Apple's test store shows its purchase dialog
+      # even with disableDialogs, so a test waits forever for a tap.
+      xcode: 26.2
     scripts:
       - name: Build the web part
         script: |
@@ -27,11 +29,18 @@ workflows:
           npx cap sync ios
       - name: Test buying, refunds and the trial
         script: |
-          SIMULATOR=$(xcrun simctl list devices available | grep "iPhone" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          SIMULATOR=$(xcrun simctl list devices available | awk '/^-- /{on=/iOS 26\.2/} on && /iPhone/' | grep -oE "[0-9A-F-]{36}" | head -1)
+          if [ -z "$SIMULATOR" ]; then
+            echo "No iPhone simulator with iOS 26.2"
+            exit 1
+          fi
           xcodebuild test \
             -project ios/App/App.xcodeproj \
             -scheme App \
             -destination "id=$SIMULATOR" \
+            -test-timeouts-enabled YES \
+            -default-test-execution-time-allowance 60 \
+            -maximum-test-execution-time-allowance 60 \
             CODE_SIGN_IDENTITY=-
 
   ios-testflight:
