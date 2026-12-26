@@ -1,85 +1,67 @@
-# DonorMan in-app purchases
+# Setting up DonorMan's trial and purchase in App Store Connect
 
-The browser / GitHub Pages app stays fully usable and does not show App Store purchase screens. Purchases exist only in the Capacitor iOS app.
+DonorMan needs two products. The app finds them by their Product ID, so copy those exactly. A Product ID can never be changed or used again.
 
-## Business model
+| | Trial | Permanent access |
+| --- | --- | --- |
+| Type | Non-Consumable | Non-Consumable |
+| Reference Name | `30-day Trial` | `Permanent Access` |
+| Product ID | `com.docbaran.donorman.trial30` | `com.docbaran.donorman.lifetime` |
+| Price | $0.00 | your choice |
+| Display Name | `30-day Trial` | `Permanent Access` |
+| Description | `All of DonorMan for 30 days. No charge.` | `All of DonorMan. One-time purchase.` |
+| Family Sharing | off | off |
 
-- Free App Store download
-- 30-day free trial, started by the zero-price non-consumable **30-day Trial**
-- One-time non-consumable unlock for permanent access
-- No subscriptions and no automatic charges
-- Trial expiry uses the verified StoreKit `originalPurchaseDate`, not the install date or `localStorage`
-- Deleting and reinstalling the app does not reset the trial for the same Apple Account
-- Restore Purchases uses the same Apple Account on another device
-- Calculator values are not sent to Apple or to any analytics service
+The owner reported on December 26, 2026 that the trial is already listed and the permanent product is not.
 
-Product identifiers (edit `src/lib/purchases/config.ts` if Connect uses different IDs):
+## Before you start
 
-| Product | Identifier | Type | Price |
-| --- | --- | --- | --- |
-| 30-day Trial | `com.docbaran.donorman.trial30` | Non-Consumable | Free (Price Tier 0) |
-| DonorMan Unlock | `com.docbaran.donorman.unlock` | Non-Consumable | Set in App Store Connect |
+1. **Business** (Agreements, Tax, and Banking): the **Paid Apps** agreement must be active. Without it, the products don't load. Only the account holder can accept it.
+2. **DonorMan → Pricing and Availability**: the app itself is **Free**.
 
-The unlock price shown in the app comes from StoreKit `displayPrice`. The `$4.99` value in `Products.storekit` is only a local Xcode test price.
+## Check the trial
 
-## App Store Connect
+1. Open **Apps → DonorMan → Monetization → In-App Purchases → 30-day Trial**.
+2. Compare it with the table. Apple asks for exactly this kind of name, "30-day Trial".
+3. **Availability**: the same countries as the app.
+4. Add the review screenshot and notes (below), then **Save**.
 
-1. Open the DonorMan app record (`com.docbaran.donorman`).
-2. Confirm the App ID has the **In-App Purchase** capability. Regenerate provisioning profiles after that change, including the Codemagic profile.
-3. Go to **Monetization → In-App Purchases → +**.
-4. Create the trial:
-   - Type: **Non-Consumable**
-   - Reference Name: `30-day Trial`
-   - Product ID: `com.docbaran.donorman.trial30`
-   - Price: **Free** / USD 0.00
-   - Display Name: `30-day Trial`
-   - Description: starts the 30-day DonorMan trial; no charge
-   - Review screenshot: the trial start screen
-5. Create the unlock:
-   - Type: **Non-Consumable**
-   - Reference Name: `DonorMan Unlock`
-   - Product ID: `com.docbaran.donorman.unlock`
-   - Price: choose the permanent-access price
-   - Display Name and Description suitable for customers
-   - Review screenshot: the unlock screen showing the StoreKit price
-6. Submit both products with the app version. The first in-app purchases must be reviewed with a binary.
-7. The Paid Apps Agreement, tax, and banking must be active before paid in-app purchases can be sold.
+If its type is not Non-Consumable, stop: the type can't be changed, and it needs a new Product ID, here and in the app.
 
-App Review Guideline 3.1.1 requires the trial screen to state the duration, what stops working when the trial ends, and that permanent access requires a purchase. DonorMan shows that disclosure before the trial starts.
+## Create permanent access
 
-## Local Xcode testing
+1. **In-App Purchases → +**. Choose **Non-Consumable**, enter the Reference Name and Product ID from the table, and create it.
+2. **Availability**: the same countries as the app.
+3. **Price Schedule → Add Pricing**: choose the United States and your price. Apple works out the other countries. The app always shows the price from here.
+4. **App Store Localization → +**: English (U.S.), with the Display Name and Description from the table.
+5. Leave **Family Sharing** off. Once on, it can't be switched off.
+6. Add the review screenshot and notes, then **Save**. The status should become **Ready to Submit**.
 
-1. Build the web assets and sync: `npm run build:ios`
-2. Open `ios/App/App.xcodeproj`
-3. The shared **App** scheme already points at `App/Products.storekit`
-4. Run on a simulator. Start the trial, confirm the calculator opens, then use **Debug → StoreKit → Manage Transactions** to refund or interrupt a purchase
-5. Accelerated expiry: edit the scheme, enable `DONORMAN_TRIAL_DURATION_SECONDS`, and set it to `120` for a two-minute trial. This override is compiled only in Debug builds
-6. Delete the app and reinstall. The trial must keep the original StoreKit start date
-7. Use **Restore Purchases** after reinstall
+## Review screenshots and notes
 
-## TestFlight
+Take them on an iPhone from the TestFlight build:
 
-1. Create a Sandbox Apple Account in **Users and Access → Sandbox**
-2. Upload a build that includes the StoreKit plugin. TestFlight uses the App Store Connect products, not `Products.storekit`
-3. On the device, sign in with the sandbox account when the purchase sheet asks
-4. Install from TestFlight and verify:
-   - the trial disclosure appears before the calculator
-   - **Start 30-day Trial** unlocks the calculator
-   - the countdown appears
-   - the unlock purchase grants permanent access
-   - **Restore Purchases** works after reinstall
-   - a pending Ask to Buy leaves the calculator locked until approval
-   - cancelling the sheet does not start the trial
-5. Sandbox purchases still use the real StoreKit purchase date. Clear or refund the sandbox purchase in Connect if you need a fresh trial on that account
+- Trial: the welcome screen, with Start Free Trial and the price in sight.
+- Permanent access: **?** at the top, then **License & Access**, during the trial.
 
-## App Review submission
+Review notes for the trial:
 
-1. If the listing needs it, say the download is free and continued full use requires the trial or the one-time purchase
-2. Paste the review notes from `app-store/LISTING.md`
-3. List both product IDs and say **Restore Purchases** is on the purchase screen
-4. Confirm privacy answers still say calculator data is not collected. Apple processes the purchase
-5. After approval, the GitHub Pages PWA remains ungated
+> Free 30-day trial of all features, as described in Guideline 3.1.1. It is offered on the first screen after installing. That screen states the length, what is no longer available afterwards, and the price of permanent access. There is no automatic charge.
 
-## What this does not change
+Review notes for permanent access:
 
-Predicted heart mass formulas, data entry, caution bands, and share capture are unchanged. The purchase gate wraps the calculator only in the native iOS shell.
+> One-time purchase of permanent access to all features. Shown on the first screen, under “?” > License & Access, and when the trial has ended. Restore Purchases is in the same places.
+
+Notes for the app itself are in [LISTING.md](LISTING.md).
+
+## Submit
+
+1. On the app version page, under **In-App Purchases and Subscriptions**, select **both** products. The first ones must be submitted together with a version of the app.
+2. **App Privacy** stays **Data Not Collected**. Apple handles the purchase, and the app sends nothing to the publisher.
+3. In the description, say that the download is free with a 30-day trial, and that continued use needs a one-time purchase.
+
+## Check before submitting
+
+Go through the TestFlight table in [TESTING.md](../src/licensing/docs/TESTING.md). New products can take a while to appear. If the price is missing, check the agreement, the Product ID and the availability first.
+
+The rules for earlier paying customers are in [the licensing guide](../src/licensing/docs/README.md#earlier-customers). DonorMan was never sold as a paid download, so nobody needs special treatment.

@@ -10,7 +10,7 @@
       "internalID" : "TRIAL30",
       "localizations" : [
         {
-          "description" : "Starts the 30-day DonorMan trial. No charge.",
+          "description" : "All of DonorMan for 30 days. No charge.",
           "displayName" : "30-day Trial",
           "locale" : "en_US"
         }
@@ -20,18 +20,18 @@
       "type" : "NonConsumable"
     },
     {
-      "displayPrice" : "4.99",
+      "displayPrice" : "0.99",
       "familyShareable" : false,
-      "internalID" : "UNLOCK1",
+      "internalID" : "LIFETIME1",
       "localizations" : [
         {
-          "description" : "One-time unlock for permanent DonorMan access. Local StoreKit test price only.",
-          "displayName" : "DonorMan Unlock",
+          "description" : "Permanent access to all of DonorMan. One-time purchase.",
+          "displayName" : "Permanent Access",
           "locale" : "en_US"
         }
       ],
-      "productID" : "com.docbaran.donorman.unlock",
-      "referenceName" : "DonorMan Unlock",
+      "productID" : "com.docbaran.donorman.lifetime",
+      "referenceName" : "Permanent Access",
       "type" : "NonConsumable"
     }
   ],

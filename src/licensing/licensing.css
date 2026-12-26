@@ -1,0 +1,239 @@
+/* The look comes from the app: --card, --ink, --muted, --key, --line, --action,
+   --on-action and the .font-heading face. The browser version never shows any of this. */
+.license-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  display: flex;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* Apple usually answers at once, and then nobody needs to see that it was asked. Taps
+   already go nowhere in that moment. */
+.license-screen[data-screen="checking"] {
+  animation: license-appear 200ms 1s both;
+}
+
+@keyframes license-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Auto margins center it, and still let all of it scroll when it is too tall. */
+.license-card {
+  width: min(100%, 26.5rem);
+  margin: auto;
+  border-radius: 1.25rem;
+  background: var(--card);
+  padding: 1.25rem 1.15rem 1rem;
+}
+
+.license-app {
+  font-family: var(--font-heading), ui-serif, Georgia, serif;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.license-title {
+  margin-top: 0.375rem;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.license-lead {
+  margin-top: 0.5rem;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+.license-text {
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.license-benefits {
+  display: grid;
+  gap: 0.375rem;
+  margin-top: 0.875rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.license-benefits li {
+  padding-left: 1.625rem;
+  position: relative;
+}
+
+/* A check mark. */
+.license-benefits li::before {
+  content: "";
+  position: absolute;
+  top: 0.3rem;
+  left: 0.375rem;
+  width: 0.4375rem;
+  height: 0.75rem;
+  border: solid var(--good, currentColor);
+  border-width: 0 0.1875rem 0.1875rem 0;
+  rotate: 40deg;
+}
+
+.license-notice {
+  margin-top: 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.license-button {
+  display: flex;
+  width: 100%;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.625rem;
+  border-radius: 0.875rem;
+  background: var(--key);
+  color: var(--ink);
+  padding: 0.5rem 1rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.license-primary {
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.license-button:disabled {
+  opacity: 0.6;
+}
+
+.license-links {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  margin-top: 0.25rem;
+}
+
+.license-link {
+  display: inline-block;
+  padding-block: 0.625rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Sideways: the words beside the buttons. */
+@media (orientation: landscape) and (min-width: 560px) {
+  .license-card:has(> :nth-child(2)) {
+    display: grid;
+    width: min(100%, 48rem);
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    align-items: center;
+    column-gap: 1.5rem;
+  }
+}
+
+/* ── License & Access ──────────────────────────────────────────────────── */
+.license-section {
+  border-radius: 1rem;
+  background: var(--card);
+  padding: 1rem;
+}
+
+.license-status + .license-status {
+  margin-top: 0.75rem;
+}
+
+.license-label {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.license-value {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.license-switch {
+  display: flex;
+  width: 100%;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 0.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: start;
+}
+
+.license-toggle {
+  flex: none;
+  width: 3rem;
+  height: 1.875rem;
+  border-radius: 999px;
+  background: radial-gradient(circle at 0.9375rem 50%, #fff 0.75rem, transparent 0.8125rem) var(--muted);
+}
+
+.license-switch[aria-checked="true"] .license-toggle {
+  background: radial-gradient(circle at 2.0625rem 50%, #fff 0.75rem, transparent 0.8125rem) var(--good, green);
+}
+
+/* ── The reminder in the last days ─────────────────────────────────────── */
+.license-reminder {
+  border-radius: 1rem;
+  background: var(--card);
+  padding: 0.875rem 1rem;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.license-reminder-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.license-reminder-buttons .license-button {
+  min-height: 2.75rem;
+  padding-inline: 0.625rem;
+  font-size: 0.9375rem;
+}
+
+.license-reminder-buttons .license-button:not(.license-primary) {
+  width: auto;
+  flex: none;
+}
+
+/* Sideways there is little height, so the buttons go beside the words. */
+@media (orientation: landscape) {
+  .license-reminder {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 1rem;
+    padding-block: 0.5rem;
+  }
+
+  .license-reminder > p {
+    flex: 1;
+  }
+
+  .license-reminder .license-button {
+    margin-top: 0;
+    white-space: nowrap;
+  }
+}

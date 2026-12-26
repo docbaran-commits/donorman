@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../licensing/licensing.css";
 
 @theme inline {
   --font-sans: var(--font-sans);
@@ -1337,6 +1338,7 @@ button {
   }
 
   .start-title,
+  .area-start > aside,
   .area-start > p {
     width: 100%;
   }
@@ -1346,6 +1348,12 @@ button {
   .area-start[data-voice] .type-choice {
     flex: 1;
     height: min(24rem, 55dvh);
+  }
+
+  /* Room for the reminder below them. */
+  .area-start:has(> aside) > .say-button,
+  .area-start:has(> aside) > .type-choice {
+    height: min(24rem, 42dvh);
   }
 
   .type-choice {
@@ -1496,99 +1504,14 @@ button {
   border-radius: 0.5rem;
 }
 
-/* ── Native iOS purchase gate only: the browser version never shows this ── */
-.purchase-screen {
-  position: fixed;
-  inset: 0;
-  z-index: 80;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 1rem;
-  padding-bottom: max(1rem, env(safe-area-inset-bottom));
-  background: rgba(5, 8, 16, 0.55);
+/* The days left, under the name. The whole line can be tapped, and a little more. */
+.countdown {
+  position: relative;
+  display: block;
 }
 
-/* Apple usually answers at once, and then nobody needs to see that it was asked. */
-.purchase-screen[data-mode="loading"] {
-  animation: purchase-appear 200ms 1s both;
-}
-
-@keyframes purchase-appear {
-  from {
-    opacity: 0;
-  }
-}
-
-.purchase-card {
-  width: min(100%, 26.5rem);
-  max-height: 100%;
-  overflow-y: auto;
-  border-radius: 1.25rem;
-  background: var(--card);
-  color: var(--ink);
-  padding: 1.25rem 1.15rem 1.35rem;
-}
-
-.purchase-text {
-  font-size: 0.9375rem;
-  line-height: 1.55;
-}
-
-@media (min-width: 500px), (orientation: landscape) {
-  .purchase-screen {
-    align-items: center;
-  }
-}
-
-/* Sideways: the text beside the buttons. */
-@media (orientation: landscape) and (min-width: 640px),
-  (orientation: landscape) and (max-height: 380px) {
-  .purchase-screen:not([data-mode="loading"]) .purchase-card {
-    display: grid;
-    width: min(100%, 46rem);
-    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-    align-items: center;
-    column-gap: 1.5rem;
-  }
-}
-
-@media (orientation: landscape) and (max-height: 500px) {
-  .purchase-screen {
-    padding-block: 0.75rem max(0.75rem, env(safe-area-inset-bottom));
-    padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
-  }
-
-  .purchase-text {
-    font-size: 0.8125rem;
-    line-height: 1.45;
-  }
-}
-
-.purchase-primary,
-.purchase-secondary {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: center;
-  margin-top: 0.7rem;
-  border-radius: 0.85rem;
-  padding: 0.8rem 1rem;
-  font-size: 1rem;
-  font-weight: 700;
-}
-
-.purchase-primary {
-  background: var(--action);
-  color: var(--on-action);
-}
-
-.purchase-secondary {
-  background: var(--key);
-  color: var(--ink);
-}
-
-.purchase-primary:disabled,
-.purchase-secondary:disabled {
-  opacity: 0.6;
+.countdown::after {
+  content: "";
+  position: absolute;
+  inset: -0.375rem -0.5rem;
 }

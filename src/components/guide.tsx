@@ -144,13 +144,30 @@ export function Breadcrumbs({
   )
 }
 
-export function GuideContent({ onPrivacy }: { onPrivacy: () => void }) {
+export function GuideContent({
+  onPrivacy,
+  license,
+}: {
+  onPrivacy: () => void
+  /** Only in the App Store app. */
+  license: { status: string; onOpen: () => void } | null
+}) {
   return (
     <div className="mx-auto max-w-xl space-y-6">
       <p className="text-[1.02rem] leading-relaxed">
         DonorMan estimates how big each heart should be, then compares the two. On the
         calculator, tap any label with a dotted line to see what it means.
       </p>
+      {license && (
+        <button
+          type="button"
+          onClick={license.onOpen}
+          className="flex min-h-12 w-full flex-wrap items-center justify-between gap-x-3 rounded-2xl bg-card px-4 py-2 text-left text-[0.9375rem]"
+        >
+          <strong>License &amp; Access</strong>
+          <span className="text-muted">{license.status} ›</span>
+        </button>
+      )}
       {/* The phone opens it in the browser, so the case on the calculator stays as it is. */}
       <a
         href="https://baransoftware.app"

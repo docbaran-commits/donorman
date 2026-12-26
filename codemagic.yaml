@@ -4,6 +4,36 @@
 # under "App Store / TestFlight (Codemagic)".
 
 workflows:
+  # Runs the App Store tests on a simulator with Apple's local test store. It needs no
+  # signing and uploads nothing. Only a tag such as licensing-check-1 starts it.
+  licensing-check:
+    name: DonorMan licensing on a simulator
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    triggering:
+      events:
+        - tag
+      tag_patterns:
+        - pattern: "licensing-check-*"
+          include: true
+    environment:
+      node: 22
+      xcode: latest
+    scripts:
+      - name: Build the web part
+        script: |
+          npm ci
+          npm run build
+          npx cap sync ios
+      - name: Test buying, refunds and the trial
+        script: |
+          SIMULATOR=$(xcrun simctl list devices available | grep "iPhone" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          xcodebuild test \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -destination "id=$SIMULATOR" \
+            CODE_SIGN_IDENTITY=-
+
   ios-testflight:
     name: DonorMan → TestFlight
     max_build_duration: 120

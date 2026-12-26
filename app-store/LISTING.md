@@ -110,9 +110,9 @@ DonorMan is a clinical calculator for adult heart-transplant size matching using
 
 No login. No account. No network calls for calculation—values are computed on device.
 
-The iOS app is a free download with a 30-day trial started by the free non-consumable “30-day Trial” (com.docbaran.donorman.trial30). Permanent access is the non-consumable com.docbaran.donorman.unlock. There is no subscription. Use Restore Purchases on the trial or unlock screen. Trial timing uses the StoreKit original purchase date.
+The app is a free download. On first launch it offers a 30-day trial with every feature, started by the free non-consumable “30-day Trial” (com.docbaran.donorman.trial30). That screen states the length, what stops working afterwards, and the price of permanent access. Permanent access is the non-consumable com.docbaran.donorman.lifetime. There is no subscription and no automatic charge. Restore Purchases is on that screen and under “?” > License & Access. The trial is timed from the original purchase date of the trial transaction.
 
-To try the app by typing: start the trial, tap “Recipient first” or “Donor first”, then follow the prompts to enter sex, age, height and weight for both. The PHM ratio and its verdict appear at the top when the last value is entered. Tap any value to change it.
+To try the app by typing: tap Start Free Trial, then “Recipient first” or “Donor first”, then follow the prompts to enter sex, age, height and weight for both. The PHM ratio and its verdict appear at the top when the last value is entered. Tap any value to change it.
 
 To try it by voice (iOS 26 or later): tap “Say it”, allow the microphone, and say “The donor is 40, female, 5 foot 7, 70 kilos. The recipient is 55, male, 5 foot 7, 70 kilos.” DonorMan reads it back and asks whether everything is right. Say “Yes” to hear the PHM ratio. The microphone is used only after that tap, and speech is recognized on the device.
 

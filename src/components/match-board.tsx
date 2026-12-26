@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useContext, useEffect, useReducer, useRef, useState, type Dispatch } from "react"
+import { useCallback, useEffect, useReducer, useRef, useState, type Dispatch } from "react"
 
 import { Answer } from "@/components/answer"
 import { Details } from "@/components/details"
@@ -9,7 +9,6 @@ import { Breadcrumbs, ExplainProvider, GuideContent } from "@/components/guide"
 import { HelpIcon, MicIcon, ShareIcon } from "@/components/icons"
 import { PersonRow } from "@/components/person-row"
 import { PrivacyPolicy } from "@/components/privacy-policy"
-import { TrialCountdownContext } from "@/components/purchase-gate"
 import { ShareSheet } from "@/components/share-sheet"
 import { StartPanel } from "@/components/start-panel"
 import { VoicePanel, VoiceStrip } from "@/components/voice-panel"
@@ -17,6 +16,7 @@ import { VoiceSheet } from "@/components/voice-sheet"
 import {
   boardReducer,
   createBoard,
+  isEmptyBoard,
   isNewcomer,
   matchOf,
   nextMissing,
@@ -38,6 +38,15 @@ import { assistant } from "@/lib/voice/iphone"
 import type { Talk } from "@/lib/voice/talk"
 import { everyone } from "@/lib/voice/understand"
 import { useAssistant } from "@/lib/voice/use-assistant"
+import { statusText } from "@/licensing/policy"
+import {
+  LicenseGate,
+  LicenseSettings,
+  TrialReminder,
+  useCountdown,
+  useLicense,
+  useWorkInProgress,
+} from "@/licensing/react"
 
 /** What "undo" goes back to after starting over. */
 type Before = { board: Board; talk: Talk | null }
@@ -45,11 +54,14 @@ type Before = { board: Board; talk: Talk | null }
 export function MatchBoard() {
   const [board, dispatch] = useReducer(boardReducer, undefined, () => createBoard())
   const [beforeClear, setBeforeClear] = useState<Before | null>(null)
-  const [page, setPage] = useState<"calculator" | "guide" | "privacy">("calculator")
+  const [page, setPage] = useState<"calculator" | "guide" | "privacy" | "license">("calculator")
   const [choosingVoice, setChoosingVoice] = useState(false)
   const [choosingPicture, setChoosingPicture] = useState(false)
   const shellRef = useRef<HTMLDivElement>(null)
-  const countdown = useContext(TrialCountdownContext)
+  const countdown = useCountdown()
+  const license = useLicense()
+  /** The license screen covers the calculator. */
+  const covered = license !== null && !license.open
 
   const onBoard = useCallback((next: Board) => {
     setBeforeClear(null)
@@ -58,6 +70,12 @@ export function MatchBoard() {
   const choosePicture = useCallback(() => setChoosingPicture(true), [])
   const { session, support, voices, voice, setVoice } = useAssistant(board, onBoard, choosePicture)
   const { talk, phase } = session
+
+  // A trial that ends in the middle of a case lets that case be finished.
+  useWorkInProgress(!isEmptyBoard(board) || board.active !== null)
+  useEffect(() => {
+    if (covered) void assistant.pause()
+  }, [covered])
 
   // What was said gives no PHM until someone has said that it is right.
   const unchecked = talk?.unchecked ?? false
@@ -133,6 +151,12 @@ export function MatchBoard() {
     setPage("guide")
   }
 
+  function openLicense() {
+    void assistant.pause()
+    license?.manager.clearNotice()
+    setPage("license")
+  }
+
   function openVoices() {
     void assistant.pause()
     setChoosingVoice(true)
@@ -145,8 +169,8 @@ export function MatchBoard() {
       if (event.metaKey || event.ctrlKey || event.altKey) return
       if (event.target instanceof HTMLInputElement) return
       if (document.querySelector("dialog[open]")) return
-      // The purchase screen covers the calculator; keys must not reach it.
-      if (shellRef.current?.closest("[aria-hidden='true']")) return
+      // The license screen covers the calculator; keys must not reach it.
+      if (shellRef.current?.inert) return
       if (/^[0-9.]$/.test(event.key)) dispatch({ type: "digit", digit: event.key })
       else if (event.key === "Backspace") dispatch({ type: "backspace" })
       else if (event.key === "Enter" && !(event.target instanceof HTMLButtonElement)) {
@@ -170,42 +194,75 @@ export function MatchBoard() {
     }
   }
 
+  const gate = (
+    <LicenseGate
+      existing={
+        matchOf(board) && {
+          label: "See or send the results you already have",
+          onOpen: choosePicture,
+        }
+      }
+    />
+  )
+  const pictures = choosingPicture && (
+    <ShareSheet board={board} onClose={() => setChoosingPicture(false)} />
+  )
+
   if (page !== "calculator") {
     const calculator = { label: "Calculator", onSelect: () => setPage("calculator") }
+    const here = { guide: "Guide", privacy: "Privacy policy", license: "License & Access" }[page]
     return (
-      <div className="phone-shell guide-page">
-        <header className="phone-header area-header">
-          <Breadcrumbs
-            trail={
-              page === "guide"
-                ? [calculator, { label: "Guide" }]
-                : [
-                    calculator,
-                    { label: "Guide", onSelect: () => setPage("guide") },
-                    { label: "Privacy policy" },
-                  ]
-            }
-          />
-        </header>
-        <main key={page} className="min-h-0 overflow-y-auto overscroll-y-contain pb-6">
-          {page === "guide" ? (
-            <GuideContent onPrivacy={() => setPage("privacy")} />
-          ) : (
-            <PrivacyPolicy />
-          )}
-        </main>
-      </div>
+      <>
+        <div className="phone-shell guide-page" inert={covered}>
+          <header className="phone-header area-header">
+            <Breadcrumbs
+              trail={
+                page === "guide"
+                  ? [calculator, { label: here }]
+                  : [
+                      calculator,
+                      { label: "Guide", onSelect: () => setPage("guide") },
+                      { label: here },
+                    ]
+              }
+            />
+          </header>
+          <main key={page} className="min-h-0 overflow-y-auto overscroll-y-contain pb-6">
+            {page === "guide" ? (
+              <GuideContent
+                onPrivacy={() => setPage("privacy")}
+                license={license && { status: statusText(license.license), onOpen: openLicense }}
+              />
+            ) : page === "privacy" ? (
+              <PrivacyPolicy />
+            ) : (
+              <div className="mx-auto max-w-xl space-y-3">
+                <h1 className="text-[1.35rem] font-bold">License &amp; Access</h1>
+                <LicenseSettings />
+              </div>
+            )}
+          </main>
+        </div>
+        {gate}
+        {pictures}
+      </>
     )
   }
 
   return (
     <ExplainProvider onOpenGuide={openGuide}>
-      <div ref={shellRef} className="phone-shell" data-screen={screen}>
+      <div ref={shellRef} className="phone-shell" data-screen={screen} inert={covered}>
         <header className="phone-header area-header">
           <div>
             <h1 className="font-heading text-[1.4rem] leading-tight">DonorMan</h1>
             {countdown && (
-              <p className="text-[0.75rem] font-semibold text-muted">{countdown}</p>
+              <button
+                type="button"
+                onClick={openLicense}
+                className="countdown text-[0.75rem] font-semibold text-muted"
+              >
+                {countdown}
+              </button>
             )}
           </div>
           <div className="flex items-center">
@@ -256,6 +313,8 @@ export function MatchBoard() {
             onSay={say}
             onType={(first) => send({ type: "begin", first })}
             onUndo={undo}
+            // Only here, between two cases, and never next to a number or a question.
+            reminder={<TrialReminder />}
           />
         ) : (
           <>
@@ -329,7 +388,8 @@ export function MatchBoard() {
           if (phase === "resting") void assistant.start(board)
         }}
       />
-      {choosingPicture && <ShareSheet board={board} onClose={() => setChoosingPicture(false)} />}
+      {gate}
+      {pictures}
     </ExplainProvider>
   )
 }

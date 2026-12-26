@@ -1,6 +1,6 @@
 # Privacy Policy — DonorMan
 
-**Effective date:** December 25, 2026  
+**Effective date:** December 26, 2026  
 **App:** DonorMan (`com.docbaran.donorman`)  
 **Developer:** David Baran
 
@@ -54,6 +54,8 @@ The optional web / PWA version may load static assets (HTML, CSS, JavaScript, ic
 DonorMan does not integrate advertising SDKs, analytics SDKs, social login, or crash-reporting services.
 
 The iOS app can offer a free trial and a one-time unlock through Apple In-App Purchase. Apple processes that purchase. Calculator inputs, including names, are not sent to Apple or to any purchase or analytics service.
+
+DonorMan keeps a small record of the trial and the purchase in this device’s Keychain, so that they work without a connection. It holds dates and whether you purchased, and nothing you entered. It can stay on the device after the app is deleted. If you turn on the trial reminder, your device shows one notification, without anything you entered.
 
 ## Children
 

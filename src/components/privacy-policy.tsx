@@ -17,7 +17,7 @@ export function PrivacyPolicy() {
   return (
     <div className="mx-auto max-w-2xl space-y-6 text-[1.02rem] leading-relaxed">
       <p className="text-[0.875rem] text-muted">
-        Effective date: December 25, 2026 · App ID{" "}
+        Effective date: December 26, 2026 · App ID{" "}
         <code className="rounded bg-key px-1.5 py-0.5">com.docbaran.donorman</code>
       </p>
 
@@ -107,6 +107,12 @@ export function PrivacyPolicy() {
           The iOS app can offer a free trial and a one-time unlock through Apple In-App Purchase.
           Apple processes that purchase. Calculator inputs, including sex, age, height, weight, and
           names, are not sent to Apple or to any purchase or analytics service.
+        </p>
+        <p>
+          DonorMan keeps a small record of the trial and the purchase in this device’s Keychain, so
+          that they work without a connection. It holds dates and whether you purchased, and
+          nothing you entered. It can stay on the device after the app is deleted. If you turn on
+          the trial reminder, your device shows one notification, without anything you entered.
         </p>
       </Section>
 

@@ -1,3 +1,5 @@
+import type { ReactNode } from "react"
+
 import { MicIcon } from "@/components/icons"
 import type { Role } from "@/lib/board"
 
@@ -13,6 +15,7 @@ export function StartPanel({
   onSay,
   onType,
   onUndo,
+  reminder,
 }: {
   canTalk: boolean
   /** Why talking is not on offer, when the person could do something about it. */
@@ -21,6 +24,8 @@ export function StartPanel({
   onType: (first: Role) => void
   /** Set right after starting over, until something new is entered. */
   onUndo: (() => void) | null
+  /** The end of the trial coming near, if it is. */
+  reminder: ReactNode
 }) {
   return (
     <main className="area-start" data-voice={canTalk ? "" : undefined}>
@@ -57,6 +62,7 @@ export function StartPanel({
           Undo start over
         </button>
       )}
+      {reminder}
     </main>
   )
 }

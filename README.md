@@ -25,6 +25,16 @@ On iOS 26 or later DonorMan listens and talks back: it reads back what it heard,
 - `src/lib/voice/` — what the words mean (`understand.ts`), what to say next (`talk.ts`), and taking turns (`assistant.ts`). No phone needed, so all of it is tested with `npm test`.
 - `ios/App/App/Voice/` — Apple’s on-device `SpeechAnalyzer` and the phone’s voices, connected through `src/lib/voice/iphone.ts`.
 
+## Trial and purchase
+
+The App Store app has a 30-day trial and a one-time purchase, through StoreKit 2 and without a server. The browser version has neither.
+
+- `src/lib/license-config.ts` — DonorMan’s product names, trial length and wording. The price is set only in App Store Connect.
+- `src/licensing/` and `ios/App/App/Licensing/` — the module, which knows nothing about DonorMan. [How it works and how to reuse it](src/licensing/docs/README.md), [testing](src/licensing/docs/TESTING.md).
+- [`app-store/IN_APP_PURCHASE.md`](app-store/IN_APP_PURCHASE.md) — setting up the two products.
+
+To look at the screens, run `npm run dev` and add `?license=welcome` to the address. Other choices are in `src/licensing/testing/preview.ts`.
+
 ## Run locally
 
 ```bash
